@@ -1,8 +1,8 @@
 {
   "variety": {
-    "floor": 0.40,
-    "accept": 0.62,
-    "margin": 0.08
+    "floor": 0.47,
+    "accept": 0.77,
+    "margin": 0.03
   },
   "farmer": {
     "floor": 0.42,

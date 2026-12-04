@@ -174,9 +174,9 @@ def embed(texts: list[str], is_query: bool = False) -> np.ndarray:
 def rerank(query: str, docs: dict[str, str]) -> list[dict[str, Any]]:
     fp = json.dumps([query, sorted(docs.items())], ensure_ascii=False).encode()
     call = lambda: _get_client().score(
-        "BAAI/bge-reranker-v2-m3", Item(text=query), [Item(id=k, text=v) for k, v in docs.items()]
+        "tencent/R3-rerank-0.6b", Item(text=query), [Item(id=k, text=v) for k, v in docs.items()]
     )
-    return _run("rerank", "bge-reranker-v2-m3", fp, call, lambda r: [dict(e) for e in r["scores"]])
+    return _run("rerank", "r3-rerank-0.6b", fp, call, lambda r: [dict(e) for e in r["scores"]])
 
 
 def ner(text: str, labels: list[str]) -> list[dict[str, Any]]:
@@ -228,7 +228,7 @@ def run_smoke() -> Path:
 
     t0 = time.perf_counter()
     scores = rerank("WHT SHRBTI FAQ", {"W-SHA-A": "Sharbati Wheat FAQ", "W-LOK-A": "Lokwan Wheat FAQ"})
-    results.append(("BAAI/bge-reranker-v2-m3", "rerank", int((time.perf_counter() - t0) * 1000), f"top={scores[0]}"))
+    results.append(("tencent/R3-rerank-0.6b", "rerank", int((time.perf_counter() - t0) * 1000), f"top={scores[0]}"))
 
     t0 = time.perf_counter()
     ents = ner("मैं रमेश पटेल, बयालीस क्विंटल शरबती गेहूं", ["person", "crop", "quantity"])
@@ -293,6 +293,14 @@ def run_warm(force: bool = False) -> None:
 
 
 def main() -> None:
+    env_path = Path(".env")
+    if env_path.exists():
+        for line in env_path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip())
     parser = argparse.ArgumentParser(description="Hisaab SIE client utilities")
     parser.add_argument("--smoke", action="store_true", help="Run live smoke test on all 7 SIE models")
     parser.add_argument("--warm", action="store_true", help="Warm .cache/sie across demo fixtures C1-C5")

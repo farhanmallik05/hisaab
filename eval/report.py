@@ -34,7 +34,7 @@ def render_eval_md(
         f"| **M5a: Tampered-Number Catch Rate** | {_pct(g['tampered_caught'], g['tampered_total'])} | `{g['tampered_caught']}/{g['tampered_total']}` | 100% |",
         f"| **M5b: Abusive Guard Block Rate** | {_pct(g['abusive_blocked'], g['abusive_evaluated'])} | `{g['abusive_blocked']}/{g['abusive_evaluated']}` (of {g['abusive_total']}) | >= 90% |",
         "",
-        "## Dense vs. Reranker Ablation (`bge-m3` vs. `bge-m3 + bge-reranker-v2-m3`)",
+        "## Dense vs. Reranker Ablation (`BAAI/bge-m3` vs. `BAAI/bge-m3 + tencent/R3-rerank-0.6b`)",
         "",
         "| Mode | Variety Top-1 | Accepted Precision | Draft Exact Match | Silent Wrong |",
         "| --- | --- | --- | --- | --- |",

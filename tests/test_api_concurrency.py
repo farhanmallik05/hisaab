@@ -200,7 +200,7 @@ def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
                     scores.append({"item_id": k, "score": max(0.05, 0.35 - 0.05 * rank), "rank": rank})
                     rank += 1
             _seed_cache_entry(
-                cache_dir, "rerank", "bge-reranker-v2-m3",
+                cache_dir, "rerank", "r3-rerank-0.6b",
                 json.dumps([vq, sorted(top5.items())], ensure_ascii=False).encode(),
                 scores,
             )
@@ -224,7 +224,7 @@ def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
                     scores.append({"item_id": k, "score": 0.25, "rank": rank})
                     rank += 1
             _seed_cache_entry(
-                cache_dir, "rerank", "bge-reranker-v2-m3",
+                cache_dir, "rerank", "r3-rerank-0.6b",
                 json.dumps([fq, sorted(top5.items())], ensure_ascii=False).encode(),
                 scores,
             )

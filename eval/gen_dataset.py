@@ -50,7 +50,6 @@ def generate_dataset(out_dir: Path = Path("data/synthetic"), seed: int = 7, rend
             slip_no = f"KT-{30000 + lot_idx}"
             split = "dev" if (lot_idx % 10 < 3) else "test"  # 30 dev / 70 test
             code = rng.choice(codes)
-            entry = aliases[code]
             farmer = rng.choice(with_adv_farmers if cat == "hold_negative" else no_adv_farmers if cat != "clean_draft_dry" or i % 2 == 0 else farmers)
 
             tare_kg = rng.randint(3200, 5400)
@@ -69,6 +68,8 @@ def generate_dataset(out_dir: Path = Path("data/synthetic"), seed: int = 7, rend
             else:
                 net_kg = rng.randint(2000, 4800)
                 moisture = Decimal(f"{rng.uniform(10.2, 11.9):.1f}")
+
+            entry = aliases[code]
 
             gross_kg = tare_kg + net_kg
             printed_net = net_kg - rng.choice([40, 60, 80]) if cat == "ask_weight" else net_kg
@@ -103,10 +104,11 @@ def generate_dataset(out_dir: Path = Path("data/synthetic"), seed: int = 7, rend
                 expected_status = "HELD"
                 expected_net = None
             else:
+                qtl_str = f"{qtl:.1f}" if abs(Decimal(f"{qtl:.1f}") - qtl) / qtl <= Decimal("0.008") else f"{qtl:.2f}"
                 text = rng.choice([
-                    f"नमस्ते, मैं {farmer.name_hi}। आज का गेहूं तुल गया है, करीब {int(round(float(qtl)))} क्विंटल। पर्ची भेज रहा हूँ।",
-                    f"{entry['variety_hi']} है, {int(round(float(qtl)))} क्विंटल।",
-                    f"Sending wheat slip for {int(round(float(qtl)))} qtl.",
+                    f"नमस्ते, मैं {farmer.name_hi}। आज का गेहूं तुल गया है, करीब {qtl_str} क्विंटल। पर्ची भेज रहा हूँ।",
+                    f"{entry['variety_hi']} है, {qtl_str} क्विंटल।",
+                    f"Sending wheat slip for {qtl_str} qtl.",
                 ])
                 open_advs = adv_by_farmer.get(farmer.farmer_id, [])
                 s = compute_settlement(

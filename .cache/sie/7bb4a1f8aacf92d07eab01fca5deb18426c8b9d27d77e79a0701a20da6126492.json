@@ -1,0 +1,1 @@
+[{"text": "wheat", "label": "wheat_variety", "score": 0.56005859375, "start": 8, "end": 13, "bbox": null}, {"text": "33.8 qtl", "label": "quantity", "score": 0.744140625, "start": 23, "end": 31, "bbox": null}]

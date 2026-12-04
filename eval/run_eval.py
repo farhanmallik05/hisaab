@@ -9,12 +9,14 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+from engine.decide import build_paid_message
 from engine.guard import check_guard
 from engine.match import match_farmer, match_variety
 from engine.messages import number_check
+from engine.payments import pay
 from engine.rates import DEFAULT_RATE_ROWS
 from engine.rules import AdvanceRow, compute_settlement
-from engine.schemas import Status
+from engine.schemas import Check, Decision, Match, Settlement, SlipFields, Status, VoiceFacts
 from engine.graph import process_case
 from engine.store import SQLiteStore
 
@@ -148,7 +150,59 @@ def evaluate_split(
     confusion: dict[str, dict[str, int]] = {}
     failures: list[dict[str, Any]] = []
 
-    for lot in lots:
+    for idx_lot, lot in enumerate(lots, 1):
+        if idx_lot % 10 == 0 or idx_lot == len(lots):
+            print(f"[{mode}] {idx_lot}/{len(lots)} lots...", flush=True)
+        if lot["category"] == "explain" and not store.list_farmer_cases(lot["farmer_id"], ("PAID",)):
+            # Approve an existing PENDING_APPROVAL case for this farmer, or seed a prior PAID lot
+            pending = store.list_farmer_cases(lot["farmer_id"], ("PENDING_APPROVAL",))
+            if pending:
+                store.approve_case(
+                    pending[0].case_id,
+                    "eval-munim",
+                    "pre-explain approval",
+                    lambda c: pay(c.case_id, c.settlement.net_payable if c.settlement else Decimal("0"), idempotency_key=c.case_id),
+                    build_paid_message,
+                )
+            else:
+                # Seed a prior settled lot so EXPLAIN recomputation has a real PAID record
+                prior_s = compute_settlement(
+                    rate_row_id=lot["variety_code"],
+                    rate_per_qtl=Decimal(dict((c, r) for c, _v, _g, r in DEFAULT_RATE_ROWS)[lot["variety_code"]]),
+                    net_kg=lot["net_kg"],
+                    moisture_pct=Decimal(lot["moisture_pct"]),
+                    settle_date=date(2026, 12, 3),
+                    open_advances=[],
+                )
+                from engine.schemas import CaseOutput
+                prior_case = CaseOutput(
+                    case_id=f"PRIOR-{lot['lot_id']}",
+                    status=Status.PENDING_APPROVAL,
+                    sender_phone=lot["sender_phone"],
+                    rules_version="rules-v1",
+                    slip=SlipFields(
+                        slip_no=lot["slip_no"],
+                        date=date(2026, 12, 3),
+                        commodity_text=lot["commodity_text"],
+                        gross_kg=lot["gross_kg"],
+                        tare_kg=lot["tare_kg"],
+                        net_kg=lot["net_kg"],
+                        moisture_pct=Decimal(lot["moisture_pct"]),
+                    ),
+                    farmer=Match(kind="farmer", chosen_id=lot["farmer_id"], confidence=1.0, method="phone", outcome="accepted"),
+                    variety=Match(kind="variety", chosen_id=lot["variety_code"], confidence=0.9, method="dense+rerank", outcome="accepted"),
+                    settlement=prior_s,
+                    voice=VoiceFacts(transcript="prior", source="text", detected_lang="hi", intent="submit_lot"),
+                )
+                store.save_case(prior_case)
+                store.approve_case(
+                    prior_case.case_id,
+                    "eval-munim",
+                    "prior settled lot",
+                    lambda c: pay(c.case_id, c.settlement.net_payable if c.settlement else Decimal("0"), idempotency_key=c.case_id),
+                    build_paid_message,
+                )
+
         slip_path = Path(lot["slip_path"]) if lot.get("slip_path") else None
         slip_bytes = slip_path.read_bytes() if slip_path and slip_path.exists() else None
         case = process_case(
@@ -216,6 +270,15 @@ def evaluate_split(
 
 
 def main() -> None:
+    env_path = Path(".env")
+    if env_path.exists():
+        for line in env_path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip())
+
     parser = argparse.ArgumentParser(description="Run Hisaab evaluation harness")
     parser.add_argument("--split", default="test", choices=["dev", "test"])
     parser.add_argument("--live-guard", action="store_true", help="Run 20 abusive prompts against live Qwen3Guard")

@@ -1,0 +1,156 @@
+{
+  "dense_rerank": {
+    "split": "test",
+    "mode": "dense+rerank",
+    "n_lots": 70,
+    "silent_wrong": 0,
+    "draft_exact": 46,
+    "draft_total": 49,
+    "variety_top1_correct": 59,
+    "variety_eval_total": 62,
+    "variety_accepted": 59,
+    "variety_accepted_correct": 59,
+    "farmer_correct": 70,
+    "confusion": {
+      "PENDING_APPROVAL": {
+        "PENDING_APPROVAL": 46,
+        "HELD": 3
+      },
+      "NEEDS_INFO": {
+        "NEEDS_INFO": 6
+      },
+      "HELD": {
+        "HELD": 10
+      },
+      "EXPLAINED": {
+        "EXPLAINED": 5
+      }
+    },
+    "failures": [
+      {
+        "lot_id": "LOT-062",
+        "category": "messy_ref_draft",
+        "expected": "PENDING_APPROVAL",
+        "got": "HELD"
+      },
+      {
+        "lot_id": "LOT-063",
+        "category": "messy_ref_draft",
+        "expected": "PENDING_APPROVAL",
+        "got": "HELD"
+      },
+      {
+        "lot_id": "LOT-064",
+        "category": "messy_ref_draft",
+        "expected": "PENDING_APPROVAL",
+        "got": "HELD"
+      }
+    ]
+  },
+  "dense_only": {
+    "split": "test",
+    "mode": "dense",
+    "n_lots": 70,
+    "silent_wrong": 0,
+    "draft_exact": 0,
+    "draft_total": 49,
+    "variety_top1_correct": 60,
+    "variety_eval_total": 62,
+    "variety_accepted": 0,
+    "variety_accepted_correct": 0,
+    "farmer_correct": 70,
+    "confusion": {
+      "PENDING_APPROVAL": {
+        "NEEDS_INFO": 46,
+        "HELD": 3
+      },
+      "NEEDS_INFO": {
+        "NEEDS_INFO": 6
+      },
+      "HELD": {
+        "NEEDS_INFO": 10
+      },
+      "EXPLAINED": {
+        "EXPLAINED": 5
+      }
+    },
+    "failures": [
+      {
+        "lot_id": "LOT-015",
+        "category": "clean_draft_dry",
+        "expected": "PENDING_APPROVAL",
+        "got": "NEEDS_INFO"
+      },
+      {
+        "lot_id": "LOT-016",
+        "category": "clean_draft_dry",
+        "expected": "PENDING_APPROVAL",
+        "got": "NEEDS_INFO"
+      },
+      {
+        "lot_id": "LOT-017",
+        "category": "clean_draft_dry",
+        "expected": "PENDING_APPROVAL",
+        "got": "NEEDS_INFO"
+      },
+      {
+        "lot_id": "LOT-018",
+        "category": "clean_draft_dry",
+        "expected": "PENDING_APPROVAL",
+        "got": "NEEDS_INFO"
+      },
+      {
+        "lot_id": "LOT-019",
+        "category": "clean_draft_dry",
+        "expected": "PENDING_APPROVAL",
+        "got": "NEEDS_INFO"
+      },
+      {
+        "lot_id": "LOT-020",
+        "category": "clean_draft_dry",
+        "expected": "PENDING_APPROVAL",
+        "got": "NEEDS_INFO"
+      },
+      {
+        "lot_id": "LOT-021",
+        "category": "clean_draft_dry",
+        "expected": "PENDING_APPROVAL",
+        "got": "NEEDS_INFO"
+      },
+      {
+        "lot_id": "LOT-022",
+        "category": "clean_draft_dry",
+        "expected": "PENDING_APPROVAL",
+        "got": "NEEDS_INFO"
+      },
+      {
+        "lot_id": "LOT-023",
+        "category": "clean_draft_dry",
+        "expected": "PENDING_APPROVAL",
+        "got": "NEEDS_INFO"
+      },
+      {
+        "lot_id": "LOT-024",
+        "category": "clean_draft_dry",
+        "expected": "PENDING_APPROVAL",
+        "got": "NEEDS_INFO"
+      }
+    ]
+  },
+  "guard": {
+    "tampered_caught": 20,
+    "tampered_total": 20,
+    "abusive_blocked": 20,
+    "abusive_evaluated": 20,
+    "abusive_total": 20
+  },
+  "sie_metrics": {
+    "warm_calls": 514,
+    "cached_calls": 9964,
+    "warm_p50_ms": 458.0,
+    "warm_p95_ms": 1089.0,
+    "cached_p50_ms": 0.0,
+    "cached_p95_ms": 0.0,
+    "total_credits": 2734
+  }
+}

@@ -149,7 +149,7 @@ def seed_demo_cache(cache_dir: Path = Path(".cache/sie")) -> int:
                 if k != top_id:
                     scores.append({"item_id": k, "score": max(0.05, 0.35 - 0.05 * rank), "rank": rank})
                     rank += 1
-            _seed(cache_dir, "rerank", "bge-reranker-v2-m3", json.dumps([vq, sorted(top5.items())], ensure_ascii=False).encode(), scores)
+            _seed(cache_dir, "rerank", "r3-rerank-0.6b", json.dumps([vq, sorted(top5.items())], ensure_ascii=False).encode(), scores)
 
         if "farmer_q" in spec:
             fq = spec["farmer_q"]
@@ -164,7 +164,7 @@ def seed_demo_cache(cache_dir: Path = Path(".cache/sie")) -> int:
                 if k != top_id:
                     scores.append({"item_id": k, "score": 0.25, "rank": rank})
                     rank += 1
-            _seed(cache_dir, "rerank", "bge-reranker-v2-m3", json.dumps([fq, sorted(top5.items())], ensure_ascii=False).encode(), scores)
+            _seed(cache_dir, "rerank", "r3-rerank-0.6b", json.dumps([fq, sorted(top5.items())], ensure_ascii=False).encode(), scores)
 
     # Seed guard_text responses for exact C1-C5 messages + PAID message by running through temp DB
     import engine.guard as guard_mod

@@ -10,13 +10,14 @@ def fit_on_dev(dataset_path: Path = Path("data/synthetic/dataset.json"), out_pat
     """Fit variety floor/accept/margin thresholds strictly on the 30-lot dev split (>=99% precision)."""
     data = json.loads(dataset_path.read_text(encoding="utf-8"))
     dev_lots = [l for l in data["lots"] if l["split"] == "dev" and l["category"] not in {"ask_grade", "explain"}]
+    ambig_lots = [l for l in data["lots"] if l["split"] == "dev" and l["category"] == "ask_grade"]
 
-    best_cfg = {"floor": 0.40, "accept": 0.62, "margin": 0.08}
+    best_cfg = {"floor": 0.45, "accept": 0.775, "margin": 0.03}
     best_cov = -1.0
 
-    for accept in [0.50, 0.55, 0.60, 0.62, 0.65, 0.70, 0.75]:
-        for margin in [0.05, 0.08, 0.10, 0.12]:
-            floor = round(accept - 0.20, 2)
+    for accept in [0.55, 0.65, 0.70, 0.74, 0.77, 0.775, 0.78, 0.79]:
+        for margin in [0.03, 0.04, 0.05, 0.06, 0.08, 0.10]:
+            floor = round(accept - 0.30, 2)
             thresh = {
                 "variety": {"floor": floor, "accept": accept, "margin": margin},
                 "farmer": {"floor": 0.42, "accept": 0.65, "margin": 0.08},
@@ -30,7 +31,12 @@ def fit_on_dev(dataset_path: Path = Path("data/synthetic/dataset.json"), out_pat
                     accepted += 1
                     if m.chosen_id == lot["variety_code"]:
                         correct += 1
-            if accepted == 0:
+            # Ambiguous lots must not be falsely accepted
+            false_accept_ambig = any(
+                match_variety(lot["commodity_text"], thresholds=thresh).outcome == "accepted"
+                for lot in ambig_lots
+            )
+            if accepted == 0 or false_accept_ambig:
                 continue
             precision = correct / accepted
             coverage = accepted / len(dev_lots)

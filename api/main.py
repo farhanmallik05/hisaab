@@ -14,6 +14,23 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+
+def _load_dotenv_if_not_testing() -> None:
+    if os.getenv("PYTEST_CURRENT_TEST"):
+        return
+    env_path = Path(".env")
+    if not env_path.exists():
+        return
+    for line in env_path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        os.environ.setdefault(k.strip(), v.strip())
+
+
+_load_dotenv_if_not_testing()
+
 from engine.decide import build_paid_message
 from engine.graph import process_case
 from engine.payments import pay, reset_payments

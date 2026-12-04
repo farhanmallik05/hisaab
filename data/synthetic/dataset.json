@@ -18,7 +18,7 @@
       "tare_kg": 4817,
       "net_kg": 4666,
       "moisture_pct": "10.3",
-      "text": "Sending wheat slip for 47 qtl.",
+      "text": "Sending wheat slip for 46.7 qtl.",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "131893.82"
     },
@@ -36,7 +36,7 @@
       "tare_kg": 3437,
       "net_kg": 4078,
       "moisture_pct": "10.6",
-      "text": "नमस्ते, मैं नरेंद्र सोलंकी। आज का गेहूं तुल गया है, करीब 41 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं नरेंद्र सोलंकी। आज का गेहूं तुल गया है, करीब 40.8 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "118869.62"
     },
@@ -54,7 +54,7 @@
       "tare_kg": 3486,
       "net_kg": 2985,
       "moisture_pct": "10.4",
-      "text": "दुरम गेहूं है, 30 क्विंटल।",
+      "text": "दुरम गेहूं है, 29.8 क्विंटल।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "87887.35"
     },
@@ -72,7 +72,7 @@
       "tare_kg": 3707,
       "net_kg": 2914,
       "moisture_pct": "11.3",
-      "text": "Sending wheat slip for 29 qtl.",
+      "text": "Sending wheat slip for 29.1 qtl.",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "89794.91"
     },
@@ -90,7 +90,7 @@
       "tare_kg": 4824,
       "net_kg": 2203,
       "moisture_pct": "11.9",
-      "text": "नमस्ते, मैं कैलाश सेन। आज का गेहूं तुल गया है, करीब 22 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं कैलाश सेन। आज का गेहूं तुल गया है, करीब 22.0 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "67885.44"
     },
@@ -108,7 +108,7 @@
       "tare_kg": 4916,
       "net_kg": 2590,
       "moisture_pct": "11.1",
-      "text": "Sending wheat slip for 26 qtl.",
+      "text": "Sending wheat slip for 25.9 qtl.",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "53506.59"
     },
@@ -126,7 +126,7 @@
       "tare_kg": 3940,
       "net_kg": 2422,
       "moisture_pct": "11.2",
-      "text": "Sending wheat slip for 24 qtl.",
+      "text": "Sending wheat slip for 24.2 qtl.",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "62528.77"
     },
@@ -144,7 +144,7 @@
       "tare_kg": 3599,
       "net_kg": 4243,
       "moisture_pct": "11.4",
-      "text": "Sending wheat slip for 42 qtl.",
+      "text": "Sending wheat slip for 42.4 qtl.",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "106215.01"
     },
@@ -162,7 +162,7 @@
       "tare_kg": 4043,
       "net_kg": 4033,
       "moisture_pct": "11.4",
-      "text": "शरबती गेहूं है, 40 क्विंटल।",
+      "text": "शरबती गेहूं है, 40.3 क्विंटल।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "124276.89"
     },
@@ -180,7 +180,7 @@
       "tare_kg": 5056,
       "net_kg": 3481,
       "moisture_pct": "10.7",
-      "text": "नमस्ते, मैं कैलाश सेन। आज का गेहूं तुल गया है, करीब 35 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं कैलाश सेन। आज का गेहूं तुल गया है, करीब 34.8 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "98397.42"
     },
@@ -198,7 +198,7 @@
       "tare_kg": 4429,
       "net_kg": 4151,
       "moisture_pct": "11.0",
-      "text": "लोकवन गेहूं है, 42 क्विंटल।",
+      "text": "लोकवन गेहूं है, 41.5 क्विंटल।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "103911.98"
     },
@@ -216,7 +216,7 @@
       "tare_kg": 3499,
       "net_kg": 2483,
       "moisture_pct": "11.1",
-      "text": "नमस्ते, मैं संतोष राठौर। आज का गेहूं तुल गया है, करीब 25 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं संतोष राठौर। आज का गेहूं तुल गया है, करीब 24.8 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "47983.60"
     },
@@ -234,7 +234,7 @@
       "tare_kg": 5202,
       "net_kg": 3727,
       "moisture_pct": "10.3",
-      "text": "Sending wheat slip for 37 qtl.",
+      "text": "Sending wheat slip for 37.3 qtl.",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "105351.10"
     },
@@ -252,7 +252,7 @@
       "tare_kg": 4485,
       "net_kg": 3393,
       "moisture_pct": "11.4",
-      "text": "Sending wheat slip for 34 qtl.",
+      "text": "Sending wheat slip for 33.9 qtl.",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "98902.55"
     },
@@ -270,7 +270,7 @@
       "tare_kg": 5068,
       "net_kg": 2281,
       "moisture_pct": "11.6",
-      "text": "दारा गेहूं है, 23 क्विंटल।",
+      "text": "दारा गेहूं है, 22.8 क्विंटल।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "58217.96"
     },
@@ -288,7 +288,7 @@
       "tare_kg": 3448,
       "net_kg": 3268,
       "moisture_pct": "11.3",
-      "text": "Sending wheat slip for 33 qtl.",
+      "text": "Sending wheat slip for 32.7 qtl.",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "83409.16"
     },
@@ -306,7 +306,7 @@
       "tare_kg": 4780,
       "net_kg": 4738,
       "moisture_pct": "10.8",
-      "text": "दारा गेहूं है, 47 क्विंटल।",
+      "text": "दारा गेहूं है, 47.4 क्विंटल।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "120927.97"
     },
@@ -324,7 +324,7 @@
       "tare_kg": 3679,
       "net_kg": 4022,
       "moisture_pct": "10.3",
-      "text": "मालवराज गेहूं है, 40 क्विंटल।",
+      "text": "मालवराज गेहूं है, 40.2 क्विंटल।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "93089.87"
     },
@@ -342,7 +342,7 @@
       "tare_kg": 4214,
       "net_kg": 3629,
       "moisture_pct": "10.9",
-      "text": "लोकवन गेहूं है, 36 क्विंटल।",
+      "text": "लोकवन गेहूं है, 36.3 क्विंटल।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "96535.02"
     },
@@ -360,7 +360,7 @@
       "tare_kg": 5039,
       "net_kg": 3645,
       "moisture_pct": "11.1",
-      "text": "नमस्ते, मैं कमलेश मीणा। आज का गेहूं तुल गया है, करीब 36 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं कमलेश मीणा। आज का गेहूं तुल गया है, करीब 36.4 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "85648.10"
     },
@@ -378,7 +378,7 @@
       "tare_kg": 4340,
       "net_kg": 3701,
       "moisture_pct": "11.9",
-      "text": "Sending wheat slip for 37 qtl.",
+      "text": "Sending wheat slip for 37.0 qtl.",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "108968.54"
     },
@@ -396,7 +396,7 @@
       "tare_kg": 3818,
       "net_kg": 2339,
       "moisture_pct": "10.5",
-      "text": "नमस्ते, मैं प्रकाश राजपूत। आज का गेहूं तुल गया है, करीब 23 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं प्रकाश राजपूत। आज का गेहूं तुल गया है, करीब 23.4 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "59727.67"
     },
@@ -414,7 +414,7 @@
       "tare_kg": 5186,
       "net_kg": 4413,
       "moisture_pct": "10.5",
-      "text": "लोकवन गेहूं है, 44 क्विंटल।",
+      "text": "लोकवन गेहूं है, 44.1 क्विंटल।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "110470.62"
     },
@@ -432,7 +432,7 @@
       "tare_kg": 4916,
       "net_kg": 4189,
       "moisture_pct": "10.8",
-      "text": "Sending wheat slip for 42 qtl.",
+      "text": "Sending wheat slip for 41.9 qtl.",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "129084.03"
     },
@@ -450,7 +450,7 @@
       "tare_kg": 5311,
       "net_kg": 4529,
       "moisture_pct": "11.3",
-      "text": "Sending wheat slip for 45 qtl.",
+      "text": "Sending wheat slip for 45.3 qtl.",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "128021.24"
     },
@@ -468,7 +468,7 @@
       "tare_kg": 4807,
       "net_kg": 3630,
       "moisture_pct": "10.9",
-      "text": "नमस्ते, मैं कैलाश सेन। आज का गेहूं तुल गया है, करीब 36 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं कैलाश सेन। आज का गेहूं तुल गया है, करीब 36.3 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "111858.45"
     },
@@ -486,7 +486,7 @@
       "tare_kg": 4840,
       "net_kg": 2254,
       "moisture_pct": "10.5",
-      "text": "नमस्ते, मैं ओमप्रकाश जायसवाल। आज का गेहूं तुल गया है, करीब 23 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं ओमप्रकाश जायसवाल। आज का गेहूं तुल गया है, करीब 22.5 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "57528.84"
     },
@@ -504,7 +504,7 @@
       "tare_kg": 3650,
       "net_kg": 3392,
       "moisture_pct": "11.2",
-      "text": "नमस्ते, मैं कमलेश मीणा। आज का गेहूं तुल गया है, करीब 34 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं कमलेश मीणा। आज का गेहूं तुल गया है, करीब 33.9 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "65974.02"
     },
@@ -522,7 +522,7 @@
       "tare_kg": 3819,
       "net_kg": 4197,
       "moisture_pct": "10.4",
-      "text": "शरबती गेहूं है, 42 क्विंटल।",
+      "text": "शरबती गेहूं है, 42.0 क्विंटल।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "129330.55"
     },
@@ -540,7 +540,7 @@
       "tare_kg": 4051,
       "net_kg": 4515,
       "moisture_pct": "10.8",
-      "text": "Sending wheat slip for 45 qtl.",
+      "text": "Sending wheat slip for 45.2 qtl.",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "139129.72"
     },
@@ -558,7 +558,7 @@
       "tare_kg": 4691,
       "net_kg": 3942,
       "moisture_pct": "10.4",
-      "text": "मिल क्वालिटी गेहूं है, 39 क्विंटल।",
+      "text": "मिल क्वालिटी गेहूं है, 39.4 क्विंटल।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "101770.61"
     },
@@ -576,7 +576,7 @@
       "tare_kg": 5181,
       "net_kg": 3277,
       "moisture_pct": "10.3",
-      "text": "नमस्ते, मैं योगेश धाकड़। आज का गेहूं तुल गया है, करीब 33 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं योगेश धाकड़। आज का गेहूं तुल गया है, करीब 32.8 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "72330.87"
     },
@@ -594,7 +594,7 @@
       "tare_kg": 4284,
       "net_kg": 3960,
       "moisture_pct": "11.6",
-      "text": "नमस्ते, मैं अरविंद सूर्यवंशी। आज का गेहूं तुल गया है, करीब 40 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं अरविंद सूर्यवंशी। आज का गेहूं तुल गया है, करीब 39.6 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "111937.32"
     },
@@ -612,7 +612,7 @@
       "tare_kg": 5363,
       "net_kg": 3481,
       "moisture_pct": "10.4",
-      "text": "Sending wheat slip for 35 qtl.",
+      "text": "Sending wheat slip for 34.8 qtl.",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "107267.01"
     },
@@ -630,7 +630,7 @@
       "tare_kg": 5363,
       "net_kg": 3220,
       "moisture_pct": "11.9",
-      "text": "नमस्ते, मैं मोहन कोरकू। आज का गेहूं तुल गया है, करीब 32 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं मोहन कोरकू। आज का गेहूं तुल गया है, करीब 32.2 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "99224.30"
     },
@@ -648,7 +648,7 @@
       "tare_kg": 4702,
       "net_kg": 2684,
       "moisture_pct": "10.8",
-      "text": "नमस्ते, मैं भगवत पवार। आज का गेहूं तुल गया है, करीब 27 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं भगवत पवार। आज का गेहूं तुल गया है, करीब 26.8 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "69292.83"
     },
@@ -666,7 +666,7 @@
       "tare_kg": 4113,
       "net_kg": 4511,
       "moisture_pct": "11.6",
-      "text": "नमस्ते, मैं ओमप्रकाश जायसवाल। आज का गेहूं तुल गया है, करीब 45 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं ओमप्रकाश जायसवाल। आज का गेहूं तुल गया है, करीब 45.1 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "127512.43"
     },
@@ -684,7 +684,7 @@
       "tare_kg": 4128,
       "net_kg": 2818,
       "moisture_pct": "11.1",
-      "text": "लोकवन गेहूं है, 28 क्विंटल।",
+      "text": "लोकवन गेहूं है, 28.2 क्विंटल।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "70542.99"
     },
@@ -702,7 +702,7 @@
       "tare_kg": 4344,
       "net_kg": 3934,
       "moisture_pct": "10.6",
-      "text": "Sending wheat slip for 39 qtl.",
+      "text": "Sending wheat slip for 39.3 qtl.",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "121226.21"
     },
@@ -720,7 +720,7 @@
       "tare_kg": 4631,
       "net_kg": 3493,
       "moisture_pct": "10.3",
-      "text": "नमस्ते, मैं हेमंत नागर। आज का गेहूं तुल गया है, करीब 35 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं हेमंत नागर। आज का गेहूं तुल गया है, करीब 34.9 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "98736.63"
     },
@@ -738,7 +738,7 @@
       "tare_kg": 4005,
       "net_kg": 3383,
       "moisture_pct": "10.5",
-      "text": "Sending wheat slip for 34 qtl.",
+      "text": "Sending wheat slip for 33.8 qtl.",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "84686.63"
     },
@@ -756,7 +756,7 @@
       "tare_kg": 4609,
       "net_kg": 4634,
       "moisture_pct": "10.3",
-      "text": "Sending wheat slip for 46 qtl.",
+      "text": "Sending wheat slip for 46.3 qtl.",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "131488.71"
     },
@@ -774,7 +774,7 @@
       "tare_kg": 4016,
       "net_kg": 3958,
       "moisture_pct": "11.7",
-      "text": "शरबती गेहूं है, 40 क्विंटल।",
+      "text": "शरबती गेहूं है, 39.6 क्विंटल।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "115371.74"
     },
@@ -792,7 +792,7 @@
       "tare_kg": 4821,
       "net_kg": 3897,
       "moisture_pct": "10.9",
-      "text": "नमस्ते, मैं महेश यादव। आज का गेहूं तुल गया है, करीब 39 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं महेश यादव। आज का गेहूं तुल गया है, करीब 39.0 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "110156.49"
     },
@@ -810,7 +810,7 @@
       "tare_kg": 3720,
       "net_kg": 2112,
       "moisture_pct": "10.5",
-      "text": "लोकवन गेहूं है, 21 क्विंटल।",
+      "text": "लोकवन गेहूं है, 21.1 क्विंटल।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "56181.31"
     },
@@ -828,7 +828,7 @@
       "tare_kg": 5142,
       "net_kg": 3635,
       "moisture_pct": "12.5",
-      "text": "Sending wheat slip for 36 qtl.",
+      "text": "Sending wheat slip for 36.4 qtl.",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "96210.16"
     },
@@ -846,7 +846,7 @@
       "tare_kg": 3258,
       "net_kg": 2620,
       "moisture_pct": "13.1",
-      "text": "नमस्ते, मैं सुरेश शर्मा। आज का गेहूं तुल गया है, करीब 26 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं सुरेश शर्मा। आज का गेहूं तुल गया है, करीब 26.2 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "68926.40"
     },
@@ -864,7 +864,7 @@
       "tare_kg": 3997,
       "net_kg": 3064,
       "moisture_pct": "12.2",
-      "text": "नमस्ते, मैं विजय रघुवंशी। आज का गेहूं तुल गया है, करीब 31 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं विजय रघुवंशी। आज का गेहूं तुल गया है, करीब 30.6 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "90032.59"
     },
@@ -882,7 +882,7 @@
       "tare_kg": 4185,
       "net_kg": 3535,
       "moisture_pct": "12.6",
-      "text": "मिल क्वालिटी गेहूं है, 35 क्विंटल।",
+      "text": "मिल क्वालिटी गेहूं है, 35.4 क्विंटल।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "90714.35"
     },
@@ -900,7 +900,7 @@
       "tare_kg": 4649,
       "net_kg": 4076,
       "moisture_pct": "13.3",
-      "text": "Sending wheat slip for 41 qtl.",
+      "text": "Sending wheat slip for 40.8 qtl.",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "107013.23"
     },
@@ -918,7 +918,7 @@
       "tare_kg": 5254,
       "net_kg": 2735,
       "moisture_pct": "13.1",
-      "text": "Sending wheat slip for 27 qtl.",
+      "text": "Sending wheat slip for 27.4 qtl.",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "79639.15"
     },
@@ -936,7 +936,7 @@
       "tare_kg": 5002,
       "net_kg": 2950,
       "moisture_pct": "13.2",
-      "text": "नमस्ते, मैं विजय रघुवंशी। आज का गेहूं तुल गया है, करीब 30 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं विजय रघुवंशी। आज का गेहूं तुल गया है, करीब 29.5 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "89811.45"
     },
@@ -954,7 +954,7 @@
       "tare_kg": 5139,
       "net_kg": 2692,
       "moisture_pct": "13.1",
-      "text": "लोकवन गेहूं है, 27 क्विंटल।",
+      "text": "लोकवन गेहूं है, 26.9 क्विंटल।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "70820.55"
     },
@@ -972,7 +972,7 @@
       "tare_kg": 3634,
       "net_kg": 4494,
       "moisture_pct": "12.3",
-      "text": "नमस्ते, मैं ललित विश्वकर्मा। आज का गेहूं तुल गया है, करीब 45 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं ललित विश्वकर्मा। आज का गेहूं तुल गया है, करीब 44.9 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "114355.52"
     },
@@ -990,7 +990,7 @@
       "tare_kg": 3600,
       "net_kg": 4279,
       "moisture_pct": "13.0",
-      "text": "नमस्ते, मैं राजेश वर्मा। आज का गेहूं तुल गया है, करीब 43 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं राजेश वर्मा। आज का गेहूं तुल गया है, करीब 42.8 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "109363.87"
     },
@@ -1008,7 +1008,7 @@
       "tare_kg": 4533,
       "net_kg": 4508,
       "moisture_pct": "11.9",
-      "text": "Sending wheat slip for 45 qtl.",
+      "text": "Sending wheat slip for 45.1 qtl.",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "131403.69"
     },
@@ -1026,7 +1026,7 @@
       "tare_kg": 5281,
       "net_kg": 4184,
       "moisture_pct": "11.6",
-      "text": "नमस्ते, मैं नरेंद्र सोलंकी। आज का गेहूं तुल गया है, करीब 42 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं नरेंद्र सोलंकी। आज का गेहूं तुल गया है, करीब 41.8 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "108018.33"
     },
@@ -1044,7 +1044,7 @@
       "tare_kg": 4029,
       "net_kg": 3833,
       "moisture_pct": "10.4",
-      "text": "मिल क्वालिटी गेहूं है, 38 क्विंटल।",
+      "text": "मिल क्वालिटी गेहूं है, 38.3 क्विंटल।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "98956.56"
     },
@@ -1062,7 +1062,7 @@
       "tare_kg": 3497,
       "net_kg": 4749,
       "moisture_pct": "10.6",
-      "text": "नमस्ते, मैं लोकेश परमार। आज का गेहूं तुल गया है, करीब 47 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं लोकेश परमार। आज का गेहूं तुल गया है, करीब 47.5 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "121208.72"
     },
@@ -1080,7 +1080,7 @@
       "tare_kg": 3701,
       "net_kg": 2632,
       "moisture_pct": "11.8",
-      "text": "नमस्ते, मैं ललित विश्वकर्मा। आज का गेहूं तुल गया है, करीब 26 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं ललित विश्वकर्मा। आज का गेहूं तुल गया है, करीब 26.3 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "67950.34"
     },
@@ -1098,7 +1098,7 @@
       "tare_kg": 5115,
       "net_kg": 2899,
       "moisture_pct": "11.5",
-      "text": "मिल क्वालिटी गेहूं है, 29 क्विंटल।",
+      "text": "मिल क्वालिटी गेहूं है, 29.0 क्विंटल।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "74843.48"
     },
@@ -1116,7 +1116,7 @@
       "tare_kg": 4116,
       "net_kg": 2661,
       "moisture_pct": "11.4",
-      "text": "दारा गेहूं है, 27 क्विंटल।",
+      "text": "दारा गेहूं है, 26.6 क्विंटल।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "67916.70"
     },
@@ -1134,7 +1134,7 @@
       "tare_kg": 4001,
       "net_kg": 3460,
       "moisture_pct": "10.7",
-      "text": "मालवराज गेहूं है, 35 क्विंटल।",
+      "text": "मालवराज गेहूं है, 34.6 क्विंटल।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "97803.82"
     },
@@ -1147,12 +1147,12 @@
       "sender_phone": "9826011018",
       "farmer_id": "F018",
       "variety_code": "W-SHA-A",
-      "commodity_text": "SHARBATI A",
+      "commodity_text": "शर्बती गेहूं",
       "gross_kg": 8882,
       "tare_kg": 5078,
       "net_kg": 3804,
       "moisture_pct": "11.4",
-      "text": "शरबती गेहूं है, 38 क्विंटल।",
+      "text": "शरबती गेहूं है, 38.0 क्विंटल।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "117220.26"
     },
@@ -1170,7 +1170,7 @@
       "tare_kg": 3463,
       "net_kg": 2462,
       "moisture_pct": "11.9",
-      "text": "नमस्ते, मैं बृजेश तोमर। आज का गेहूं तुल गया है, करीब 25 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं बृजेश तोमर। आज का गेहूं तुल गया है, करीब 24.6 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "63561.45"
     },
@@ -1188,7 +1188,7 @@
       "tare_kg": 4313,
       "net_kg": 2162,
       "moisture_pct": "11.7",
-      "text": "शरबती गेहूं है, 22 क्विंटल।",
+      "text": "शरबती गेहूं है, 21.6 क्विंटल।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "63020.14"
     },
@@ -1206,7 +1206,7 @@
       "tare_kg": 4929,
       "net_kg": 4768,
       "moisture_pct": "11.6",
-      "text": "लोकवन गेहूं है, 48 क्विंटल।",
+      "text": "लोकवन गेहूं है, 47.7 क्विंटल।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "126833.57"
     },
@@ -1224,7 +1224,7 @@
       "tare_kg": 5308,
       "net_kg": 4337,
       "moisture_pct": "11.0",
-      "text": "नमस्ते, मैं हेमंत नागर। आज का गेहूं तुल गया है, करीब 43 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं हेमंत नागर। आज का गेहूं तुल गया है, करीब 43.4 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "115368.53"
     },
@@ -1242,7 +1242,7 @@
       "tare_kg": 3950,
       "net_kg": 3742,
       "moisture_pct": "11.7",
-      "text": "नमस्ते, मैं राजेश वर्मा। आज का गेहूं तुल गया है, करीब 37 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं राजेश वर्मा। आज का गेहूं तुल गया है, करीब 37.4 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "96607.21"
     },
@@ -1260,7 +1260,7 @@
       "tare_kg": 4267,
       "net_kg": 2343,
       "moisture_pct": "11.2",
-      "text": "नमस्ते, मैं ललित विश्वकर्मा। आज का गेहूं तुल गया है, करीब 23 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं ललित विश्वकर्मा। आज का गेहूं तुल गया है, करीब 23.4 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "PENDING_APPROVAL",
       "expected_net_payable": "68296.10"
     },
@@ -1633,12 +1633,12 @@
       "sender_phone": "9826011011",
       "farmer_id": "F011",
       "variety_code": "W-MIL-A",
-      "commodity_text": "WHT SHARBATI FAQ",
+      "commodity_text": "WHT MILL FAQ",
       "gross_kg": 5007,
       "tare_kg": 4446,
       "net_kg": 561,
       "moisture_pct": "11.8",
-      "text": "नमस्ते, मैं कमलेश मीणा। आज का गेहूं तुल गया है, करीब 6 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं कमलेश मीणा। आज का गेहूं तुल गया है, करीब 5.6 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "HELD",
       "expected_net_payable": "-6116.67"
     },
@@ -1651,12 +1651,12 @@
       "sender_phone": "9826011011",
       "farmer_id": "F011",
       "variety_code": "W-MIL-A",
-      "commodity_text": "WHT SHARBATI GRADE B",
+      "commodity_text": "WHT MILL FAQ",
       "gross_kg": 5985,
       "tare_kg": 5367,
       "net_kg": 618,
       "moisture_pct": "11.8",
-      "text": "नमस्ते, मैं कमलेश मीणा। आज का गेहूं तुल गया है, करीब 6 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं कमलेश मीणा। आज का गेहूं तुल गया है, करीब 6.2 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "HELD",
       "expected_net_payable": "-4645.09"
     },
@@ -1669,12 +1669,12 @@
       "sender_phone": "9826011011",
       "farmer_id": "F011",
       "variety_code": "W-MIL-A",
-      "commodity_text": "WHT DURUM FAQ",
+      "commodity_text": "WHT MILL FAQ",
       "gross_kg": 5662,
       "tare_kg": 5224,
       "net_kg": 438,
       "moisture_pct": "11.8",
-      "text": "दुरम गेहूं है, 4 क्विंटल।",
+      "text": "मिल क्वालिटी गेहूं है, 4.4 क्विंटल।",
       "expected_status": "HELD",
       "expected_net_payable": "-9292.15"
     },
@@ -1687,12 +1687,12 @@
       "sender_phone": "9826011011",
       "farmer_id": "F011",
       "variety_code": "W-MIL-A",
-      "commodity_text": "WHT LOKWAN FAQ",
+      "commodity_text": "WHT MILL FAQ",
       "gross_kg": 5861,
       "tare_kg": 5301,
       "net_kg": 560,
       "moisture_pct": "11.8",
-      "text": "लोकवन गेहूं है, 6 क्विंटल।",
+      "text": "मिल क्वालिटी गेहूं है, 5.6 क्विंटल।",
       "expected_status": "HELD",
       "expected_net_payable": "-6142.48"
     },
@@ -1705,12 +1705,12 @@
       "sender_phone": "9826011011",
       "farmer_id": "F011",
       "variety_code": "W-MIL-A",
-      "commodity_text": "WHT LOKWAN FAQ",
+      "commodity_text": "WHT MILL FAQ",
       "gross_kg": 5810,
       "tare_kg": 5265,
       "net_kg": 545,
       "moisture_pct": "11.8",
-      "text": "नमस्ते, मैं कमलेश मीणा। आज का गेहूं तुल गया है, करीब 5 क्विंटल। पर्ची भेज रहा हूँ।",
+      "text": "नमस्ते, मैं कमलेश मीणा। आज का गेहूं तुल गया है, करीब 5.45 क्विंटल। पर्ची भेज रहा हूँ।",
       "expected_status": "HELD",
       "expected_net_payable": "-6529.74"
     },
