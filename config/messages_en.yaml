@@ -1,0 +1,53 @@
+SETTLEMENT: |
+  {farmer_name}, draft settlement for slip {slip_no} ({slip_date}) — {variety_en} ({net_qtl} qtl @ ₹{rate_per_qtl}/qtl) is ready:
+  • Gross Value: ₹{gross_inr}
+  {lines_block}
+  • Net Payable: ₹{net_inr}
+  Payout will be released after munim approval.
+
+EXPLAIN: |
+  {farmer_name}, here is the rule-by-rule breakdown for slip {slip_no} ({slip_date}):
+  • Variety & Weight: {variety_en}, {net_qtl} qtl @ ₹{rate_per_qtl}/qtl
+  • Gross Value: ₹{gross_inr}
+  {lines_block}
+  • Net Payable: ₹{net_inr}
+  Let us know if you have a question on any line item.
+
+PAID: |
+  {farmer_name}, your payment of ₹{net_inr} for slip {slip_no} has been approved and sent. Transaction ID: {tx_id}.
+
+STATUS_PENDING: |
+  {farmer_name}, your settlement of ₹{net_inr} for slip {slip_no} ({slip_date}) is prepared and awaiting munim approval.
+
+ASK_SLIP: |
+  Hello, please send a clear photo of today's weighbridge slip (kanta parchi) so we can prepare your settlement.
+
+ASK_SLIP_FIELD: |
+  Some required details ({missing_fields}) could not be read clearly from your slip. Please send a clearer photo or confirm those fields.
+
+ASK_WEIGHT: |
+  The slip weights do not match: gross minus tare is {computed_net_kg} kg, while the printed net weight reads {ocr_net_kg} kg. Please confirm the exact net weight in kg.
+
+ASK_IDENTITY: |
+  Please share your full name, village, and father's name so we can match the correct farmer ledger account.
+
+ASK_VARIETY: |
+  The wheat variety is ambiguous. Please confirm whether this lot is {cand_1} or {cand_2}.
+
+ASK_SLIP_MISMATCH: |
+  You mentioned roughly {claimed_qtl} qtl, whereas the slip shows {slip_qtl} qtl ({net_kg} kg). Please confirm which weight is correct.
+
+ASK_LOT: |
+  Multiple recent lots were found on your account ({lots_summary}). Please tell us which slip number you want explained.
+
+HOLD_NO_RATE: |
+  This lot has been placed on HOLD: {reason}. The munim will verify the daily rate sheet before proceeding.
+
+HOLD_MOISTURE: |
+  Slip {slip_no} shows {moisture_pct}% moisture, which exceeds the {cut_max_pct}% rejection limit under DFPD rules (Q_MOISTURE_REJECT). This lot is placed on HOLD.
+
+HOLD_CARRY_FORWARD: |
+  {farmer_name}, after deductions and open advances on slip {slip_no} (gross ₹{gross_inr}), net payable is ₹{net_inr}. The lot is placed on HOLD for munim review.
+
+MUNIM_FLAG: |
+  ALERT (MUNIM_FLAG): Verification mismatch or guardrail block on farmer {farmer_id}, slip {slip_no} ({reason}). No message was sent to the farmer.

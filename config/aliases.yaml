@@ -1,0 +1,77 @@
+W-SHA-A:
+  variety_en: Sharbati Wheat
+  variety_hi: शरबती गेहूं
+  grade: FAQ
+  aliases:
+    - WHT SHARBATI FAQ
+    - WHT SHRBTI FAQ
+    - SHARBATI FAQ
+    - SHARBATI A
+    - शरबती एफएक्यू
+    - शरबती गेहूं
+    - sharbati gehu
+W-SHA-B:
+  variety_en: Sharbati Wheat
+  variety_hi: शरबती गेहूं
+  grade: Grade B
+  aliases:
+    - WHT SHARBATI B
+    - SHARBATI B
+    - SHARBATI GRADE B
+    - शरबती बी
+W-LOK-A:
+  variety_en: Lokwan Wheat
+  variety_hi: लोकवन गेहूं
+  grade: FAQ
+  aliases:
+    - WHT LOKVAN FAQ
+    - WHT LOKWAN FAQ
+    - LOKWAN FAQ
+    - LOKVAN FAQ
+    - लोकवन गेहूं
+    - लोकवन एफएक्यू
+    - lokwan gehu
+W-LOK-B:
+  variety_en: Lokwan Wheat
+  variety_hi: लोकवन गेहूं
+  grade: Grade B
+  aliases:
+    - WHT LOKWAN B
+    - WHT LOKVAN B
+    - LOKWAN B
+    - लोकवन बी
+W-MIL-A:
+  variety_en: Mill Quality Wheat
+  variety_hi: मिल क्वालिटी गेहूं
+  grade: FAQ
+  aliases:
+    - WHT MILL QUALITY
+    - MILL QUALITY FAQ
+    - MILL QUALITY
+    - मिल क्वालिटी गेहूं
+    - मिल गेहूं
+W-MAL-A:
+  variety_en: Malavraj Wheat
+  variety_hi: मालवराज गेहूं
+  grade: FAQ
+  aliases:
+    - WHT MALAVRAJ FAQ
+    - MALAVRAJ FAQ
+    - मालवराज गेहूं
+W-DUR-A:
+  variety_en: Durum Wheat
+  variety_hi: दुरम गेहूं
+  grade: FAQ
+  aliases:
+    - WHT DURUM FAQ
+    - DURUM FAQ
+    - दुरम गेहूं
+    - कठिया गेहूं
+W-DAR-A:
+  variety_en: Dara Wheat
+  variety_hi: दारा गेहूं
+  grade: FAQ
+  aliases:
+    - WHT DARA FAQ
+    - DARA FAQ
+    - दारा गेहूं

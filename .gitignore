@@ -1,0 +1,31 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+
+# Secrets & local env
+.env
+.env.local
+.env.*.local
+
+# Runtime DB, uploads & eval scratch artifacts
+data/hisaab.db
+data/hisaab.db-*
+data/uploads/*
+!data/uploads/.gitkeep
+eval/results/*.db*
+eval/results/sie_metrics.jsonl
+
+# Next.js console
+console/.next/
+console/node_modules/
+console/next-env.d.ts
+console/*.tsbuildinfo
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,21 @@
+version: rules-v1
+crop: wheat
+rounding: ROUND_HALF_UP
+quintal_kg: 100
+quality:
+  moisture:
+    ok_max_pct: 12.0               # DFPD RMS 2025-26: up to 12% accepted without cut
+    cut_max_pct: 14.0              # 12%-14%: full-value cut; >14%: HOLD (Q_MOISTURE_REJECT)
+    cut_pct_of_value_per_pct: 1.0
+fees:                              # SYNTHETIC schedule (configurable per state APMC)
+  - {rule_id: FEE_COMMISSION, label_en: "Commission 2%", label_hi: "आढ़त/कमीशन 2%", kind: pct_of_adjusted_value, value: 2.0,  payer: seller}
+  - {rule_id: FEE_HAMALI,     label_en: "Hamali",        label_hi: "हम्माली",       kind: per_qtl,               value: 4.00, payer: seller}
+  - {rule_id: FEE_TULAI,      label_en: "Tulai",         label_hi: "तुलाई",         kind: per_qtl,               value: 1.50, payer: seller}
+  - {rule_id: FEE_MARKET,     label_en: "Market fee 1% (buyer pays)", label_hi: "मंडी शुल्क 1% (ख़रीदार देगा)", kind: pct_of_adjusted_value, value: 1.0, payer: buyer}
+advances:
+  interest_pct_per_month: 1.5      # Simple interest: principal * rate/100 * days/30
+  recover: all_open
+  negative_net: HOLD
+tolerances:
+  slip_arithmetic_kg: 1
+  voice_vs_slip_weight_pct: 1.0
