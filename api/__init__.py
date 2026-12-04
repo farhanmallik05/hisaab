@@ -1,0 +1,1 @@
+"""Hisaab FastAPI service package."""
