@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f8f6f1;
+  --surface: #ffffff;
+  --ink: #18181b;
+  --muted: #64748b;
+  --border: #e4e0d8;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans), var(--font-devanagari), system-ui, sans-serif;
+}
+
+.font-mono-num {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
