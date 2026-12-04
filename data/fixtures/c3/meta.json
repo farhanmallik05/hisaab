@@ -1,0 +1,9 @@
+{
+  "id": "c3",
+  "title": "C3: Smudged Net Weight ASK (Harishankar Patidar)",
+  "sender_phone": "9826011013",
+  "received_at": "2026-12-03",
+  "text": "parchi bhej raha hoon",
+  "expected_status": "NEEDS_INFO",
+  "expected_message_kind": "ASK_WEIGHT"
+}

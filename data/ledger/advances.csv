@@ -1,0 +1,16 @@
+advance_id,farmer_id,date,principal_inr,status,note
+A-0901,F001,2026-09-15,5000,open,Seed and fertilizer advance
+A-0902,F003,2026-10-01,8000,open,Diesel and tractor advance
+A-0903,F005,2026-09-20,12000,closed,Settled in kharif lot
+A-0904,F007,2026-10-10,7500,open,Harvest labor advance
+A-0905,F011,2026-10-04,20000,open,Heavy khad-beej advance
+A-0906,F013,2026-09-25,6000,open,Irrigation pump repair
+A-0907,F014,2026-10-18,4000,closed,Repaid in cash
+A-0908,F015,2026-11-02,9000,open,Transport advance
+A-0912,F017,2026-09-03,10000,open,Rabi sowing advance
+A-0913,F019,2026-10-12,15000,open,Machinery rental advance
+A-0914,F021,2026-09-28,6500,open,Labor advance
+A-0915,F025,2026-10-20,18000,open,Equipment loan advance
+A-0916,F028,2026-11-05,5500,open,Sack and loading advance
+A-0917,F031,2026-10-08,11000,open,Fertilizer advance
+A-0918,F035,2026-11-10,7000,closed,Already recovered

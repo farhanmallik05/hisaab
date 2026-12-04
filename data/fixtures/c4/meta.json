@@ -1,0 +1,9 @@
+{
+  "id": "c4",
+  "title": "C4: High Moisture HOLD (Devendra Kushwah)",
+  "sender_phone": "9826011014",
+  "received_at": "2026-12-03",
+  "voice_transcript": "माल तुल गया है, थोड़ा गीला है, पर्ची भेज रहा हूँ।",
+  "expected_status": "HELD",
+  "expected_message_kind": "HOLD_MOISTURE"
+}

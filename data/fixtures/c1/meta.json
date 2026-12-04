@@ -1,0 +1,9 @@
+{
+  "id": "c1",
+  "title": "C1: Clean Draft + Approve (Ramesh Patel)",
+  "sender_phone": "9826012345",
+  "received_at": "2026-12-03",
+  "voice_transcript": "नमस्ते, मैं रमेश पटेल। आज का शरबती गेहूं तुल गया है, करीब बयालीस क्विंटल। पर्ची भेज रहा हूँ।",
+  "expected_status": "PENDING_APPROVAL",
+  "expected_net_payable": "118351.70"
+}

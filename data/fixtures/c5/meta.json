@@ -1,0 +1,9 @@
+{
+  "id": "c5",
+  "title": "C5: Hinglish Deduction Dispute EXPLAIN (Ramesh Patel)",
+  "sender_phone": "9826012345",
+  "received_at": "2026-12-03",
+  "text": "katauti zyada kaati hai, kya kya kata?",
+  "expected_status": "EXPLAINED",
+  "expected_message_kind": "EXPLAIN"
+}
