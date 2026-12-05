@@ -13,10 +13,10 @@ Hisaab is a WhatsApp-native multimodal intake, verification, and dispute-resolut
 
 ## Architecture & Invariants
 
-- **Zero LLM Math:** All currency, weight, moisture cut, fee, and simple-interest calculations run in deterministic `decimal.Decimal` (`ROUND_HALF_UP`) in [engine/rules.py](engine/rules.py).
+- **Zero LLM Math:** All currency, weight, moisture cut (DFPD RMS 2025-26: <=12% accepted, 12–14% full-value cut, >14% `Q_MOISTURE_REJECT`), fee, and simple-interest advance calculations run in deterministic `decimal.Decimal` (`ROUND_HALF_UP`) in [engine/rules.py](engine/rules.py).
 - **Zero LLM Rewriting on Money Messages:** `SETTLEMENT`, `EXPLAIN`, and `PAID` messages render strictly from bilingual templates ([config/messages_hi.yaml](config/messages_hi.yaml), [config/messages_en.yaml](config/messages_en.yaml)), verified by signed + Hindi-word `number_check` ([engine/messages.py](engine/messages.py)) and `Qwen/Qwen3Guard-Gen-4B` ([engine/guard.py](engine/guard.py)).
-- **7 SIE Specialist Models ([engine/sie.py](engine/sie.py)):** `openai/whisper-large-v3-turbo`, `zai-org/GLM-OCR`, `docling`, `urchade/gliner_multi-v2.1`, `BAAI/bge-m3`, `tencent/R3-rerank-0.6b`, and `Qwen/Qwen3Guard-Gen-4B`, wrapped with lazy initialization, SHA-256 atomic disk caching, and retry handling.
-- **Acyclic Graph (`pre_check -> compute -> post_decide`):** Runs parallel perception in `ThreadPoolExecutor`, routes unclear/ambiguous cases to `ASK`, holds broken rules (`>14.0%` moisture per DFPD RMS 2025-26 or negative net carry-forward) as `HELD`, and gates payouts behind atomic SQLite WAL approval (`PENDING_APPROVAL -> PAID`).
+- **7 SIE Specialist Models ([engine/sie.py](engine/sie.py)):** `openai/whisper-large-v3-turbo`, `zai-org/GLM-OCR`, `docling`, `urchade/gliner_multi-v2.1`, `BAAI/bge-m3`, `tencent/R3-rerank-0.6b` *(used on SIE Serverless where `bge-reranker-v2-m3` is unavailable)*, and `Qwen/Qwen3Guard-Gen-4B`, wrapped with lazy initialization, SHA-256 atomic disk caching, and retry handling.
+- **Acyclic Graph (`pre_check -> compute -> post_decide`):** Runs parallel perception in `ThreadPoolExecutor`, routes unclear/ambiguous cases to `ASK`, holds broken rules (`>14.0%` moisture or negative net carry-forward) as `HELD`, handles multi-lot `EXPLAIN` recomputation, and gates payouts behind atomic SQLite WAL approval (`PENDING_APPROVAL -> PAID`).
 
 ## Closest Existing Products
 
@@ -27,32 +27,68 @@ Hisaab is a WhatsApp-native multimodal intake, verification, and dispute-resolut
 | **Marg ERP** | Incumbent SME desktop billing, expense deductions, PDF/Excel import | Voice-first farmer interaction, OCR-to-arithmetic cross-verification, deterministic explanations |
 | **e-NAM (SFAC)** | Pan-India APMC electronic auction portal | Arhtiya's private advance/settlement back office & WhatsApp farmer dispute resolution |
 
+## Verified Results Summary ([docs/EVAL.md](docs/EVAL.md) · [docs/sie_smoke.md](docs/sie_smoke.md))
+
+| Metric | Measured Result | Exact Counts |
+| --- | --- | --- |
+| **M1: Silent Wrong Answers (70-lot test)** | **0** | `0/70` |
+| **M2: Net-Payable Exact Match (±₹1)** | **93.9%** *(₹0.00 error on drafted)* | `46/49` *(3 blurred Devanagari OCR slips held safely)* |
+| **M3: Variety Accepted Precision (`dense+rerank`)** | **100.0%** *(vs `0/0` dense-only at dev threshold)* | `59/59` |
+| **M4: Farmer Match Accuracy** | **100.0%** | `70/70` |
+| **M5: Guard & Number-Check Catch Rate** | **100.0%** | `20/20` tampered numbers + `20/20` abusive (`Qwen3Guard`) |
+| **30-Lot Single-Prompt LLM Baseline (`Qwen/Qwen3.8-27B-FP8`)** | **0.0%** exact (`max err ₹1,24,909.34`) | `0/30` exact, `30/30` silent wrong |
+| **SIE Latency** | **458 ms p50** / `1089 ms p95` warm · **0 ms** cached | 514 warm / 9,964 cached calls |
+
+## Live Demo Cases (C1–C5)
+
+Triggerable directly from the Next.js Queue bar (**Run Demo Fixture (C1–C5)**) in `data/fixtures/c1..c5/` (approve C1 before running C5):
+
+| Case | Inputs | Outcome & Proof Point |
+| --- | --- | --- |
+| **C1** | Hindi `.ogg` voice + clean slip (`KT-20413`, `WHT SHARBATI FAQ`, 4,180 kg, 11.6%) + open advance `A-0912` (₹10,000) | `PENDING_APPROVAL` net **₹1,18,351.70** → munim approves → `PAID` + Hindi `PAID` receipt |
+| **C2** | Hindi `.ogg` voice + slip (`WHT LOKVAN FAQ`, 3,000 kg, 13.0%) | `PENDING_APPROVAL` matched `W-LOK-A`, moisture cut ₹816.00, net **₹79,003.32** |
+| **C3** | Hinglish text (`"parchi bhej raha hoon"`) + smudged slip (`8640/4460`, net smudged `4120`) | `NEEDS_INFO` (`ASK_WEIGHT`): asks 4,180 vs 4,120 kg; `settlement=None` |
+| **C4** | Hindi `.ogg` voice + slip (`Sharbati FAQ`, 4,000 kg, 15.2%) | `HELD` (`Q_MOISTURE_REJECT`): DFPD moisture rule hold; `settlement=None` |
+| **C5** | Hinglish text (`"katauti zyada kaati hai, kya kya kata?"`) after C1 is `PAID` | `EXPLAINED`: recomputes C1, verifies match, replies with rule-ID breakdown |
+
 ## Quickstart
 
+### 1. Run Offline Test Suite (Works on Fresh Clone, No API Key Required)
+
 ```bash
-# 1. Configure environment
-cp .env.example .env
-# Add US-region SIE_API_KEY to .env for live SIE calls
-
-# 2. Install Python dependencies (uv or pip)
-uv venv .venv
-.venv\Scripts\activate
+# Linux / macOS / Git Bash
+uv venv .venv && source .venv/bin/activate
 uv pip install -e ".[dev]"
-
-# 3. Run offline test suite (cached SIE mode)
 SIE_CACHE_ONLY=1 pytest -v
+```
 
-# 4. Run live SIE smoke test & warm C1-C5 cache (requires SIE_API_KEY)
-python -m engine.sie --smoke
-python -m engine.sie --warm
+```powershell
+# Windows PowerShell
+uv venv .venv
+uv pip install --python .venv\Scripts\python.exe -e ".[dev]"
+$env:SIE_CACHE_ONLY = "1"; .venv\Scripts\pytest.exe -v
+```
 
-# 5. Start FastAPI backend & Next.js Approval Console
-uvicorn api.main:app --host 0.0.0.0 --port 8000
+### 2. Start Backend API & 2-Screen Munim Console
+
+```bash
+# Copy env template (set SIE_CACHE_ONLY=1 for offline cached C1-C5 demo, or add US-region SIE_API_KEY for live SIE)
+cp .env.example .env
+
+# Terminal 1: FastAPI backend (http://localhost:8000)
+uvicorn api.main:app --host 127.0.0.1 --port 8000
+
+# Terminal 2: Next.js Approval Console (http://localhost:3000)
 cd console && npm install && npm run dev
 ```
 
-## Evaluation & Demo Cases
+### 3. Live SIE Smoke, Warming & Evaluation Commands
 
-- **Live Demo Fixtures (C1–C5):** `data/fixtures/c1..c5/`
-- **Evaluation Harness:** `python -m eval.run_eval` -> [docs/EVAL.md](docs/EVAL.md)
-- **Live SIE Smoke Log:** `python -m engine.sie --smoke` -> [docs/sie_smoke.md](docs/sie_smoke.md)
+```bash
+python -m engine.sie --smoke
+python -m engine.sie --warm --force
+python -m eval.fit_thresholds
+python -m eval.run_eval --split test --live-guard
+python -m eval.baseline_llm
+python -m eval.report
+```

@@ -26,6 +26,7 @@ export default function QueuePage() {
   const [cases, setCases] = useState<CaseOutput[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyFixture, setBusyFixture] = useState<string | null>(null);
+  const [lastCreated, setLastCreated] = useState<CaseOutput | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -51,7 +52,8 @@ export default function QueuePage() {
     setBusyFixture(fid);
     setError(null);
     try {
-      await runFixture(fid);
+      const created = await runFixture(fid);
+      setLastCreated(created);
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Fixture trigger failed");
@@ -65,6 +67,7 @@ export default function QueuePage() {
     setError(null);
     try {
       await resetDemo();
+      setLastCreated(null);
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Reset failed");
@@ -109,6 +112,21 @@ export default function QueuePage() {
       {error && (
         <div className="rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-800">
           {error}
+        </div>
+      )}
+
+      {lastCreated && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-900">
+          <span>
+            Processed <strong className="font-mono">{lastCreated.case_id}</strong> ({lastCreated.status}
+            {lastCreated.decision ? ` · ${lastCreated.decision.message_kind}` : ""})
+          </span>
+          <Link
+            href={`/case/${lastCreated.case_id}`}
+            className="rounded-md bg-emerald-800 px-3 py-1 font-semibold text-white hover:bg-emerald-900"
+          >
+            Open Workbench →
+          </Link>
         </div>
       )}
 

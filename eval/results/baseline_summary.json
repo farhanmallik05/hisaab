@@ -1,0 +1,11 @@
+{
+  "status": "ok",
+  "model": "Qwen/Qwen3.8-27B-FP8",
+  "n_lots": 30,
+  "exact_match": 0,
+  "silent_wrong": 30,
+  "unparsed": 0,
+  "max_abs_err_inr": "124909.34",
+  "avg_ms": 1325,
+  "total_credits": 166
+}

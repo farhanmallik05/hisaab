@@ -490,6 +490,16 @@ export default function CaseWorkbenchPage() {
               ))}
             </ol>
           </section>
+
+          {/* Inspectable Typed CaseOutput JSON */}
+          <details className="rounded-xl border border-[var(--border)] bg-white p-4 shadow-xs">
+            <summary className="cursor-pointer text-sm font-semibold text-zinc-900">
+              Inspect Persisted CaseOutput JSON
+            </summary>
+            <pre className="mt-3 max-h-96 overflow-auto rounded-lg bg-zinc-950 p-3 font-mono text-[11px] leading-relaxed text-zinc-100">
+              {JSON.stringify(c, null, 2)}
+            </pre>
+          </details>
         </div>
       </div>
     </div>
