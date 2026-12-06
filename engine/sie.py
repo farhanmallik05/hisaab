@@ -20,7 +20,8 @@ def _cache_dir() -> Path:
 
 
 def _metrics_path() -> Path:
-    return Path(os.getenv("SIE_METRICS_PATH", "eval/results/sie_metrics.jsonl"))
+    default_path = "/tmp/sie_metrics.jsonl" if os.getenv("VERCEL") == "1" else "eval/results/sie_metrics.jsonl"
+    return Path(os.getenv("SIE_METRICS_PATH", default_path))
 
 
 _CLIENT_LOCK = threading.Lock()
@@ -71,11 +72,21 @@ def _atomic_write_json(path: Path, payload: Any) -> None:
 
 def _log_metric(record: dict[str, Any]) -> None:
     metrics_file = _metrics_path()
-    metrics_file.parent.mkdir(parents=True, exist_ok=True)
     line = json.dumps(record, ensure_ascii=False) + "\n"
-    with _METRICS_LOCK:
-        with metrics_file.open("a", encoding="utf-8") as f:
-            f.write(line)
+    try:
+        metrics_file.parent.mkdir(parents=True, exist_ok=True)
+        with _METRICS_LOCK:
+            with metrics_file.open("a", encoding="utf-8") as f:
+                f.write(line)
+    except OSError:
+        # Read-only serverless bundle filesystem fallback
+        fallback = Path("/tmp/sie_metrics.jsonl")
+        try:
+            with _METRICS_LOCK:
+                with fallback.open("a", encoding="utf-8") as f:
+                    f.write(line)
+        except OSError:
+            pass
 
 
 def cache_key(tag: str, model: str, fingerprint: bytes) -> str:

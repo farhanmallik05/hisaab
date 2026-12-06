@@ -100,8 +100,16 @@ def _should_auto_reply(pending: CaseOutput | None, text: str) -> bool:
     return intent not in {"dispute_deduction", "settlement_query", "advance_request"}
 
 
+def _default_db_path() -> str:
+    return "/tmp/hisaab.db" if os.getenv("VERCEL") == "1" else "data/hisaab.db"
+
+
+def _default_uploads_dir() -> str:
+    return "/tmp/uploads" if os.getenv("VERCEL") == "1" else "data/uploads"
+
+
 def get_store() -> SQLiteStore:
-    db_path = str(Path(os.getenv("DB_PATH", "data/hisaab.db")).resolve())
+    db_path = str(Path(os.getenv("DB_PATH", _default_db_path())).resolve())
     with _STORE_LOCK:
         store = _STORES.get(db_path)
         if store is None or not Path(db_path).exists():
@@ -111,7 +119,7 @@ def get_store() -> SQLiteStore:
 
 
 def get_uploads_dir() -> Path:
-    d = Path(os.getenv("UPLOADS_DIR", "data/uploads"))
+    d = Path(os.getenv("UPLOADS_DIR", _default_uploads_dir()))
     d.mkdir(parents=True, exist_ok=True)
     return d
 
