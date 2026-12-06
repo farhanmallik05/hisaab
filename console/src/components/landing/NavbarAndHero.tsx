@@ -68,7 +68,7 @@ export function NavbarAndHero({ evalData }: { evalData: EvalPayload }) {
               <span className="text-sm font-semibold tracking-tight text-white">Hisaab</span>
             </a>
             <Badge variant="obsidian" className="hidden sm:inline-flex font-mono text-[10px]">
-              Infer-a-Thon · Track 1
+              Deterministic Mandi Agent
             </Badge>
           </div>
 
@@ -77,7 +77,7 @@ export function NavbarAndHero({ evalData }: { evalData: EvalPayload }) {
               X-Ray Pipeline
             </a>
             <a href="#judge-sandbox" className="transition hover:text-white">
-              Live Judge Sandbox
+              Live Sandbox
             </a>
             <a href="#sie-proof" className="transition hover:text-white">
               SIE Proof &amp; Rivals

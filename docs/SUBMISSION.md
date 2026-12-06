@@ -1,6 +1,6 @@
-# Hisaab — Infer-a-Thon Submission Pack
+# Hisaab — Project Submission & Deployment Guide
 
-Use the verified submission fields below when submitting on the hackathon portal.
+Use the verified submission fields below across project portals and demos.
 
 ## 1. Project Name
 ```text

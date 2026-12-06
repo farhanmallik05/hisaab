@@ -261,8 +261,8 @@ export function JudgeSandbox() {
       status: "PAID",
       approval: {
         decision: "approve",
-        decided_by: "judge-sandbox",
-        note: "Approved in Judge Sandbox",
+        decided_by: "demo-sandbox",
+        note: "Approved in Interactive Sandbox",
         tx_id: txId,
         ts: new Date().toISOString(),
       },
@@ -278,7 +278,7 @@ export function JudgeSandbox() {
     setBusy(true);
     if (apiMode === "live") {
       try {
-        const updated = await approveCase(currentCase.case_id, "Judge Sandbox approval");
+        const updated = await approveCase(currentCase.case_id, "Interactive Sandbox approval");
         setCasesMap((prev) => ({ ...prev, [activeFixture]: updated }));
         if (activeFixture === "c1") setC1Paid(true);
         setBusy(false);
@@ -301,7 +301,7 @@ export function JudgeSandbox() {
     setBusy(true);
     if (apiMode === "live") {
       try {
-        const updated = await rejectCase(currentCase.case_id, "Rejected in Judge Sandbox");
+        const updated = await rejectCase(currentCase.case_id, "Rejected in Interactive Sandbox");
         setCasesMap((prev) => ({ ...prev, [activeFixture]: updated }));
         setBusy(false);
         notify("Case Rejected", `${updated.case_id} marked REJECTED.`, "crimson");
@@ -316,8 +316,8 @@ export function JudgeSandbox() {
       status: "REJECTED",
       approval: {
         decision: "reject",
-        decided_by: "judge-sandbox",
-        note: "Rejected in Judge Sandbox",
+        decided_by: "demo-sandbox",
+        note: "Rejected in Interactive Sandbox",
         tx_id: null,
         ts: new Date().toISOString(),
       },

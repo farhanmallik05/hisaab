@@ -1,19 +1,16 @@
 # Hisaab — Master Engineering & Product Specification (PRD + TRD + Vibe-Coding Blueprint)
 
-**Event:** Infer-a-Thon (Superlinked × GeekRoom) · Track 1: Agentic Businesses in India  
-**Submission Deadline:** Monday, 7 December 2026  
-**Document Purpose:** Single source of truth combining Product Requirements, Hardened Technical Architecture, Data Contracts, Security Invariants, Evaluation Harness, and Phased Vibe-Coding Build Instructions. Feed this file directly to your coding agent (Kiro, Cursor, Claude Code) and execute Phase 0 through Phase 5 in order.
+**Category:** Agentic Agri-Fintech & Deterministic Settlement Systems (India)  
+**Document Purpose:** Single source of truth combining Product Requirements, Hardened Technical Architecture, Data Contracts, Security Invariants, Evaluation Harness, and Phased Build Instructions.
 
 ---
 
-## 1. README Top Block (Copy Verbatim into `README.md`)
+## 1. README Executive Summary Block
 
 - **Workflow:** An arhtiya's munim (accountant) manually settles wheat lots after the mandi auction from weighbridge slips (*kanta parchis*), daily rate sheets, and farmer advance ledgers—then fields nonstop "mera hisaab kitna bana?" calls and deduction disputes.
 - **Input:** Weighbridge-slip photo (`.jpg`), daily rate-list PDF (`.pdf`), farmers and advances ledgers (`.csv`), plus WhatsApp-style Hindi voice notes (`.ogg`), Hinglish text, or English text from field clerks and farmers.
 - **Action:** Extracts typed records with SIE specialist models, matches messy variety/farmer references with calibrated confidence thresholds, computes rule-tagged settlements in deterministic `Decimal` Python, asks one precise clarifying question when evidence is unclear, holds lots that violate rules, and queues payouts behind atomic human-in-the-loop munim approval.
 - **Proof:** Labelled 100-lot evaluation (30 dev / 70 test) reporting exact-match net payable (±₹1), zero silent wrong answers, dense vs. `bge-reranker-v2-m3` uplift, 40-case guard/number-check catch rate, warm vs. cached latency, SIE credit cost per lot, and a 30-lot frontier-LLM baseline comparison.
-
-Superlinked has permission to republish this project as an example.
 
 ---
 
@@ -30,7 +27,7 @@ During peak rabi wheat harvest, an arhtiya processes 50–200 lots a day. Today 
 
 ### 2.2 Closest Existing Products & Why Hisaab Exists
 
-Track 1 requires naming the closest existing products anywhere in the world and proving what Hisaab handles that they do not. Existing Indian mandi software falls into two categories:
+Hisaab improves upon the closest existing products in agricultural market operations and accounting. Existing Indian mandi software falls into two categories:
 
 | Existing Product | What It Already Does Well | What Hisaab Handles That It Does Not |
 | --- | --- | --- |
@@ -60,7 +57,7 @@ Every coding agent working on this repository MUST obey these 10 invariants with
 
 ---
 
-## 4. Track 1 Compliance & Functional Scope
+## 4. Product Compliance & Functional Scope
 
 | Requirement | Implementation in Hisaab | Priority |
 | --- | --- | --- |
@@ -121,7 +118,7 @@ FastAPI POST /cases (validates upload size/MIME, stores raw files, runs via to_t
 
 ```text
 hisaab/
-  README.md                 # Exact 4-line header + republish line + quickstart + eval summary
+  README.md                 # Workflow/Input/Action/Proof header + quickstart + eval summary
   LICENSE                   # MIT or Apache 2.0
   HISAAB_MASTER_SPEC.md     # This master spec
   pyproject.toml            # Python 3.12+ pinned dependencies (uv / pip)
@@ -704,7 +701,7 @@ Build only two crisp Next.js App Router views (zero state-management bloat, 3-se
 
 ### 13.1 Five Live Demo Cases (Approve C1 Before Running C5)
 
-| Case | Input | Expected Outcome | Track 1 Proof Point |
+| Case | Input | Expected Outcome | Core Proof Point |
 | --- | --- | --- | --- |
 | C1 | Hindi voice (`"नमस्ते, मैं रमेश पटेल। आज का शरबती गेहूं तुल गया है, करीब बयालीस क्विंटल। पर्ची भेज रहा हूँ。"`) + clean slip (`KT-20413`, `WHT SHARBATI FAQ`, `9340/5160/4180 kg`, `11.6%`) + advance `A-0912` (₹10,000 on 2026-09-03) | `PENDING_APPROVAL`, net **₹1,18,351.70**; munim approves -> `PAID` + Hindi messages | Clean end-to-end run, HITL gate, JSON + Hindi output |
 | C2 | Hindi voice (`"लोकवन गेहूं है, तीस क्विंटल।"`) + slip (`WHT LOKVAN FAQ`, `7200/4200/3000 kg`, `13.0%`) | `PENDING_APPROVAL`, matched to `W-LOK-A` with top-3 scores, moisture cut ₹816.00, net **₹79,003.32** | Messy reference matched with confidence + moisture cut |
@@ -754,8 +751,8 @@ NEXT_PUBLIC_MUNIM_TOKEN=dev-munim-secret
 
 Execute these phases strictly in order. Do not start the next phase until the current phase's **Acceptance Gate** passes.
 
-### Phase 0 — Day-1 Smoke Test & Contracts (Hours 0–6 · Fri 4 Dec)
-1. Submit the Infer-a-Thon Kiro IDE RSVP form (closes 5 Dec) and confirm a US-region `SIE_API_KEY`.
+### Phase 0 — Day-1 Smoke Test & Contracts
+1. Configure a US-region `SIE_API_KEY` for live serverless inference smoke testing.
 2. Scaffold repo (`pyproject.toml`, `LICENSE`, `Makefile`, `.env.example`, `config/*.yaml`, `engine/schemas.py`, `engine/money.py`, `engine/sie.py`).
 3. Generate `data/rates/rates_2026-12-03.pdf` via ReportLab and create 1 sample slip + 1 Hindi `.ogg` clip.
 4. **Acceptance Gate:** `python -m engine.sie --smoke` succeeds on all 7 SIE models and writes verified shapes to `docs/sie_smoke.md`.
@@ -780,7 +777,7 @@ Execute these phases strictly in order. Do not start the next phase until the cu
 1. Build `console/` (Next.js App Router, Noto Sans Devanagari): Queue (`/`) + Case Workbench (`/case/[id]`) with side-by-side slip image, candidate confidence bars, rule-ID settlement table, guard/number-check badges, audit timeline, and Approve/Reject buttons.
 2. **Acceptance Gate:** Run C1 -> Approve -> C5 -> C2 -> C3 -> C4 cleanly through the browser UI with zero console errors.
 
-### Phase 5 — Submission Hardening & Demo Backup (Hours 54–60 · Mon 7 Dec)
-1. Verify `README.md` starts with the exact 4-line header + `"Superlinked has permission to republish this project as an example."`, `LICENSE` is MIT/Apache 2.0, and the GitHub repo is public.
+### Phase 5 — Production Hardening & Demo Backup
+1. Verify `README.md` clearly documents setup and architecture, `LICENSE` is MIT/Apache 2.0, and `.env` secrets are excluded.
 2. Run `python -m engine.sie --warm` and record a crisp 3-minute screen-capture backup video walking through C1–C5 and `docs/EVAL.md`.
 3. **Acceptance Gate:** Fresh clone runs `make test` green with `SIE_CACHE_ONLY=1` and zero hardcoded secrets.

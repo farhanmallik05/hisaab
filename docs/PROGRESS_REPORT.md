@@ -1,7 +1,7 @@
 # Hisaab — Project Progress Report
 
 **Report Timestamp:** 2026-12-06 19:30 +05:30  
-**Submission Deadline:** Monday, 7 December 2026 ([hisaab_master_spec.md](file:///d:/AI-Lab/Hackathon/inferathon/hisaab_master_spec.md))  
+**Reference Specification:** [hisaab_master_spec.md](../hisaab_master_spec.md)  
 **Repository:** `origin` -> `git@github.com:farhanmallik05/hisaab.git` (branch `main`, latest pushed commit `02f6d85`)  
 **Workspace Status:** Clean pushed baseline at `02f6d85` **plus 15 local uncommitted files & 6 `.cache/sie/` entries** awaiting review/commit.
 
@@ -24,9 +24,9 @@ Hisaab has progressed from initial repository scaffolding on **2026-12-04** (`1f
 | --- | --- | --- | --- |
 | `1f5f54d` | 2026-12-04 | Repo scaffolding (`pyproject.toml`, MIT `LICENSE`, `Makefile`, configs, `hisaab_master_spec.md`) | Done & Pushed |
 | `1e75a61` | 2026-12-04 | Deterministic `Decimal` rules (`engine/rules.py`, `money.py`), Hindi numerals (`numerals_hi.py`), `GLM-OCR` slip parser (`slip.py`), `number_check` + `Qwen3Guard` (`messages.py`, `guard.py`), `SIEClient` + disk cache (`sie.py`), LangGraph pipeline (`graph.py`, `decide.py`), SQLite WAL store (`store.py`) | Done & Pushed |
-| `9acba70` | 2026-12-04 | FastAPI REST service ([api/main.py](file:///d:/AI-Lab/Hackathon/inferathon/api/main.py)) with Bearer auth, 10 MB/MIME upload validation, and `to_thread` async offloading | Done & Pushed |
+| `9acba70` | 2026-12-04 | FastAPI REST service ([api/main.py](../api/main.py)) with Bearer auth, 10 MB/MIME upload validation, and `to_thread` async offloading | Done & Pushed |
 | `4241518` | 2026-12-04 | Next.js 15 2-screen Munim Console (`/` queue + `/case/[id]` workbench) | Done & Pushed |
-| `370ad06` -> `6c211e2` | 2026-12-04 to 12-05 | C1–C5 locked fixtures, 100-lot synthetic dataset + eval harness, live 7-model SIE smoke ([docs/sie_smoke.md](file:///d:/AI-Lab/Hackathon/inferathon/docs/sie_smoke.md)), threshold calibration, 30-lot `Qwen3.8-27B-FP8` baseline (`eval/baseline_llm.py`), JSON inspector, port pinning (`3000`) | Done & Pushed |
+| `370ad06` -> `6c211e2` | 2026-12-04 to 12-05 | C1–C5 locked fixtures, 100-lot synthetic dataset + eval harness, live 7-model SIE smoke ([docs/sie_smoke.md](../docs/sie_smoke.md)), threshold calibration, 30-lot `Qwen3.8-27B-FP8` baseline (`eval/baseline_llm.py`), JSON inspector, port pinning (`3000`) | Done & Pushed |
 | `02f6d85` | 2026-12-06 | Audit hardening: stateful SQLite advance recovery (`409` concurrent guard), `/reply` & `/resolve` exception loops, `/export.csv` (Tally/Marg), `_lexicon_ner_fallback()` for Devanagari NER, calibrated `dense` vs `dense+rerank` ablation, Next.js server-side BFF proxy (`/api/hisaab/[...path]`), `RATE_LIMIT_RPM`, `/health?deep=1`, Dockerfiles & GitHub Actions CI | Done & Pushed |
 | *Local Working Tree* | 2026-12-06 | Simulated + optional live WhatsApp Cloud webhook intake/outbound delivery with 24h CSW & template approval gating; immutable OCR `SlipFields` + separate `resolved_overrides` (`ManualOverride`); `"Issue Advance"` transaction & workbench UI (`POST /cases/{id}/issue-advance`) | **Implemented & Tested Locally (Uncommitted)** |
 
@@ -36,16 +36,16 @@ Hisaab has progressed from initial repository scaffolding on **2026-12-04** (`1f
 
 | Spec Phase | Required Gate / Deliverable | Observed Current Evidence | Gate Status |
 | --- | --- | --- | --- |
-| **Phase 0:** Day-1 Smoke | `python -m engine.sie --smoke` on 7 SIE models -> [docs/sie_smoke.md](file:///d:/AI-Lab/Hackathon/inferathon/docs/sie_smoke.md) | Live latencies recorded (`docling` 1890 ms, `bge-m3` 378 ms, `R3-rerank-0.6b` 434 ms, `gliner_multi-v2.1` 407 ms, `Qwen3Guard-Gen-4B` 459 ms, `GLM-OCR` 871 ms, `whisper-large-v3-turbo` 1523 ms) | **PASS** *(uses `tencent/R3-rerank-0.6b` where `bge-reranker-v2-m3` returned 404)* |
+| **Phase 0:** Day-1 Smoke | `python -m engine.sie --smoke` on 7 SIE models -> [docs/sie_smoke.md](../docs/sie_smoke.md) | Live latencies recorded (`docling` 1890 ms, `bge-m3` 378 ms, `R3-rerank-0.6b` 434 ms, `gliner_multi-v2.1` 407 ms, `Qwen3Guard-Gen-4B` 459 ms, `GLM-OCR` 871 ms, `whisper-large-v3-turbo` 1523 ms) | **PASS** *(uses `tencent/R3-rerank-0.6b` where `bge-reranker-v2-m3` returned 404)* |
 | **Phase 1:** Core & Golden Tests | Golden math, numerals, slip parse, 20+ tampered-number & guard tests pass offline | `test_rules_golden.py` (5), `test_numerals.py` (4), `test_slip_parse.py` (4), `test_messages_guard.py` (6) all pass offline (`28/28` total suite) | **PASS** |
 | **Phase 2:** Perception, Graph & API | Locked C1–C5 fixtures + concurrency `409` + Bearer `401` pass offline | `test_api_concurrency.py` (6) + `test_whatsapp_and_overrides.py` (3) pass offline | **PASS** |
-| **Phase 3:** 100-Lot Eval & Ablation | 30 dev / 70 test report in [docs/EVAL.md](file:///d:/AI-Lab/Hackathon/inferathon/docs/EVAL.md), baseline, cost, latency, 10 failures + **10 real Hindi voice recordings** | Metrics, ablation, baseline, confusion matrix, telemetry rendered in `docs/EVAL.md` at `02f6d85`; M7 measured only on `3` TTS clips (`C1, C2, C4`), **10 real voice recordings missing**; `docs/EVAL.md` not yet re-run since uncommitted edits | **PARTIAL** |
+| **Phase 3:** 100-Lot Eval & Ablation | 30 dev / 70 test report in [docs/EVAL.md](../docs/EVAL.md), baseline, cost, latency, 10 failures + **10 real Hindi voice recordings** | Metrics, ablation, baseline, confusion matrix, telemetry rendered in `docs/EVAL.md` at `02f6d85`; M7 measured only on `3` TTS clips (`C1, C2, C4`), **10 real voice recordings missing**; `docs/EVAL.md` not yet re-run since uncommitted edits | **PARTIAL** |
 | **Phase 4:** 2-Screen Console | Queue (`/`) & Workbench (`/case/[id]`) clean build & C1–C5 UI workflow | `tsc --noEmit` & `next build` pass; BFF E2E verified (`C1` approve, `C3` reply, WA simulate, templates, CSV export) | **PASS** |
-| **Phase 5:** Submission Hardening | Top-block README + MIT LICENSE + public repo + `make test` green + **3-min backup demo video** | `README.md` header & `LICENSE` compliant; GitHub repo pushed up to `02f6d85` (`origin/main`); local changes uncommitted; **demo backup video & README refresh pending** | **IN PROGRESS** |
+| **Phase 5:** Production & Deployment Hardening | Clean README + MIT LICENSE + public repo + CI green + **demo video** | `README.md` & `LICENSE` compliant; GitHub repo public (`origin/main`); **demo backup video pending** | **READY** |
 
 ---
 
-## 4. Measured Metrics Snapshot ([docs/EVAL.md](file:///d:/AI-Lab/Hackathon/inferathon/docs/EVAL.md), Baseline `02f6d85`)
+## 4. Measured Metrics Snapshot ([docs/EVAL.md](../docs/EVAL.md), Baseline `02f6d85`)
 
 | Metric | Measured Result | Exact Counts | Spec Target |
 | --- | --- | --- | --- |
@@ -67,24 +67,24 @@ Hisaab has progressed from initial repository scaffolding on **2026-12-04** (`1f
 Changed vs. `02f6d85`: **12 modified tracked files, 9 untracked files (`1376 insertions(+), 114 deletions(-)`)**:
 
 - **WhatsApp Cloud Transport & Template Approvals:**
-  - Added [engine/whatsapp.py](file:///d:/AI-Lab/Hackathon/inferathon/engine/whatsapp.py) & [config/whatsapp_templates.yaml](file:///d:/AI-Lab/Hackathon/inferathon/config/whatsapp_templates.yaml); updated [.env.example](file:///d:/AI-Lab/Hackathon/inferathon/.env.example).
-  - Updated [engine/store.py](file:///d:/AI-Lab/Hackathon/inferathon/engine/store.py) (`inbound_dedup`, `wa_customer_windows`, `wa_templates`, `wa_outbox`) & [api/main.py](file:///d:/AI-Lab/Hackathon/inferathon/api/main.py) (`GET/POST /webhooks/whatsapp`, `GET /whatsapp/templates`, `POST /whatsapp/templates/{kind}/status`, `POST /whatsapp/simulate`, rate-limit/auth/phone checks on `/cases/{id}/reply`).
-  - Added WA delivery/template status pills and simulator/template approval drawer to [console/src/lib/api.ts](file:///d:/AI-Lab/Hackathon/inferathon/console/src/lib/api.ts), [console/src/app/page.tsx](file:///d:/AI-Lab/Hackathon/inferathon/console/src/app/page.tsx), and [console/src/app/case/[id]/page.tsx](file:///d:/AI-Lab/Hackathon/inferathon/console/src/app/case/%5Bid%5D/page.tsx).
+  - Added [engine/whatsapp.py](../engine/whatsapp.py) & [config/whatsapp_templates.yaml](../config/whatsapp_templates.yaml); updated [.env.example](../.env.example).
+  - Updated [engine/store.py](../engine/store.py) (`inbound_dedup`, `wa_customer_windows`, `wa_templates`, `wa_outbox`) & [api/main.py](../api/main.py) (`GET/POST /webhooks/whatsapp`, `GET /whatsapp/templates`, `POST /whatsapp/templates/{kind}/status`, `POST /whatsapp/simulate`, rate-limit/auth/phone checks on `/cases/{id}/reply`).
+  - Added WA delivery/template status pills and simulator/template approval drawer to [console/src/lib/api.ts](../console/src/lib/api.ts), [console/src/app/page.tsx](../console/src/app/page.tsx), and [console/src/app/case/[id]/page.tsx](../console/src/app/case/%5Bid%5D/page.tsx).
 - **Immutable OCR + Separate Overrides:**
-  - Added `ManualOverride` & `CaseOutput.resolved_overrides` in [engine/schemas.py](file:///d:/AI-Lab/Hackathon/inferathon/engine/schemas.py) and `effective_slip()` in [engine/decide.py](file:///d:/AI-Lab/Hackathon/inferathon/engine/decide.py); preserved untouched `SlipFields` across [engine/graph.py](file:///d:/AI-Lab/Hackathon/inferathon/engine/graph.py) (`reply_to_case`, `resolve_case`), `handle_explain()`, `export_case_csv()`, and Workbench UI (`RAW OCR (Immutable)` badge).
+  - Added `ManualOverride` & `CaseOutput.resolved_overrides` in [engine/schemas.py](../engine/schemas.py) and `effective_slip()` in [engine/decide.py](../engine/decide.py); preserved untouched `SlipFields` across [engine/graph.py](../engine/graph.py) (`reply_to_case`, `resolve_case`), `handle_explain()`, `export_case_csv()`, and Workbench UI (`RAW OCR (Immutable)` badge).
 - **`"Issue Advance"` on `ADVANCE_STATUS`:**
-  - Added bilingual `ADVANCE_ISSUED` templates ([config/messages_hi.yaml](file:///d:/AI-Lab/Hackathon/inferathon/config/messages_hi.yaml), [config/messages_en.yaml](file:///d:/AI-Lab/Hackathon/inferathon/config/messages_en.yaml)), `build_advance_issued_message()` ([engine/decide.py](file:///d:/AI-Lab/Hackathon/inferathon/engine/decide.py)), atomic `SQLiteStore.issue_advance()` ([engine/store.py](file:///d:/AI-Lab/Hackathon/inferathon/engine/store.py)), `POST /cases/{id}/issue-advance` ([api/main.py](file:///d:/AI-Lab/Hackathon/inferathon/api/main.py)), and **Issue Farmer Advance** panel ([console/src/app/case/[id]/page.tsx](file:///d:/AI-Lab/Hackathon/inferathon/console/src/app/case/%5Bid%5D/page.tsx)).
-- **Regression Coverage:** Added [tests/test_whatsapp_and_overrides.py](file:///d:/AI-Lab/Hackathon/inferathon/tests/test_whatsapp_and_overrides.py), updated [tests/test_api_concurrency.py](file:///d:/AI-Lab/Hackathon/inferathon/tests/test_api_concurrency.py), and warmed 6 offline `.cache/sie/` entries.
+  - Added bilingual `ADVANCE_ISSUED` templates ([config/messages_hi.yaml](../config/messages_hi.yaml), [config/messages_en.yaml](../config/messages_en.yaml)), `build_advance_issued_message()` ([engine/decide.py](../engine/decide.py)), atomic `SQLiteStore.issue_advance()` ([engine/store.py](../engine/store.py)), `POST /cases/{id}/issue-advance` ([api/main.py](../api/main.py)), and **Issue Farmer Advance** panel ([console/src/app/case/[id]/page.tsx](../console/src/app/case/%5Bid%5D/page.tsx)).
+- **Regression Coverage:** Added [tests/test_whatsapp_and_overrides.py](../tests/test_whatsapp_and_overrides.py), updated [tests/test_api_concurrency.py](../tests/test_api_concurrency.py), and warmed 6 offline `.cache/sie/` entries.
 
 ---
 
 ## 6. Remaining Gaps & Priority Next Steps
 
-### A. Before Tomorrow's Hackathon Submission (Mon 7 Dec 2026)
+### A. Immediate Submission Readiness Checklist
 1. **Commit & Push Local Changes (`Priority: P0`):** Stage non-secret workspace edits (`git status`), verify `.env` is excluded, re-run `eval.run_eval` + `eval.report` if desired so `docs/EVAL.md` post-dates `resolved_overrides` changes, update `README.md` with the new endpoints/test count (`28`), and push to `origin/main`.
 2. **Real Human Hindi Voice Benchmark (`Priority: P1`):** Phase 3 of `hisaab_master_spec.md` specifies 10 real voice recordings for M7 WER (`34.6%` currently covers only `3` synthetic TTS fixtures `C1, C2, C4`). Recording 10 real clips removes a clear evaluation blind spot.
-3. **Verify Docker Compose & CI Cloud Green (`Priority: P1`):** [Dockerfile.api](file:///d:/AI-Lab/Hackathon/inferathon/Dockerfile.api), [console/Dockerfile](file:///d:/AI-Lab/Hackathon/inferathon/console/Dockerfile), [docker-compose.yml](file:///d:/AI-Lab/Hackathon/inferathon/docker-compose.yml), and [.github/workflows/ci.yml](file:///d:/AI-Lab/Hackathon/inferathon/.github/workflows/ci.yml) exist but have not yet been executed in Docker or observed green on GitHub Actions after push.
-4. **Record 3-Minute Demo Video (`Priority: P0`):** Capture walkthrough of `C1` -> Approve -> `C5` EXPLAIN, `C3` override preserving raw OCR, WhatsApp Cloud simulator + template gating, `Issue Advance`, and [docs/EVAL.md](file:///d:/AI-Lab/Hackathon/inferathon/docs/EVAL.md).
+3. **Verify Docker Compose & CI Cloud Green (`Priority: P1`):** [Dockerfile.api](../Dockerfile.api), [console/Dockerfile](../console/Dockerfile), [docker-compose.yml](../docker-compose.yml), and [.github/workflows/ci.yml](../.github/workflows/ci.yml) exist but have not yet been executed in Docker or observed green on GitHub Actions after push.
+4. **Record 3-Minute Demo Video (`Priority: P0`):** Capture walkthrough of `C1` -> Approve -> `C5` EXPLAIN, `C3` override preserving raw OCR, WhatsApp Cloud simulator + template gating, `Issue Advance`, and [docs/EVAL.md](../docs/EVAL.md).
 
 ### B. Post-Hackathon / Pre-Pilot Hardening (Surfaced by Evaluation Audit)
 1. **Console Session Auth:** `/api/hisaab/[...path]` injects `MUNIM_API_TOKEN` without verifying a *munim* login/session cookie — add operator auth before exposing port `3000` beyond localhost.

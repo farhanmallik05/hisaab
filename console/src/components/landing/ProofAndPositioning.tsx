@@ -234,12 +234,12 @@ export function ProofAndPositioning({ evalData }: { evalData: EvalPayload }) {
         </div>
       </section>
 
-      {/* Track 1 Compliant Footer */}
+      {/* Architecture & Regulatory Footer */}
       <footer className="bg-[#090B10] py-10">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 px-4 text-xs text-slate-400 sm:flex-row sm:items-center sm:px-6">
           <div className="space-y-1.5">
             <p className="font-medium text-slate-200">
-              Superlinked has permission to republish this project as an example.
+              Hisaab — Deterministic Grain Settlement &amp; WhatsApp Dispute Resolution Agent.
             </p>
             <p className="text-[11px] text-slate-400">
               Grounded in DFPD Uniform Specifications for Indian Wheat (RMS 2025–26: ≤12% clean, 12–14% cut, &gt;14% HOLD). Fee percentages &amp; market schedules in <code className="font-mono text-slate-300">config/rules.yaml</code> are explicitly synthetic and configurable per APMC.

@@ -1,13 +1,11 @@
+# Hisaab — Mandi Settlement & Dispute Resolution Agent
+
+**Deterministic Multimodal Grain Settlement & WhatsApp Dispute Agent**
+
 - **Workflow:** An arhtiya's munim (accountant) manually settles wheat lots after the mandi auction from weighbridge slips (*kanta parchis*), daily rate sheets, and farmer advance ledgers—then fields nonstop "mera hisaab kitna bana?" calls and deduction disputes.
 - **Input:** Weighbridge-slip photo (`.jpg`), daily rate-list PDF (`.pdf`), farmers and advances ledgers (`.csv`), plus WhatsApp-style Hindi voice notes (`.ogg`), Hinglish text, or English text from field clerks and farmers.
 - **Action:** Extracts typed records with SIE specialist models, matches messy variety/farmer references with calibrated confidence thresholds, computes rule-tagged settlements in deterministic `Decimal` Python, asks one precise clarifying question when evidence is unclear, holds lots that violate rules, and queues payouts behind atomic human-in-the-loop munim approval.
 - **Proof:** Labelled 100-lot evaluation (30 dev / 70 test) reporting exact-match net payable (±₹1), zero silent wrong answers, dense vs. `bge-reranker-v2-m3` uplift, 40-case guard/number-check catch rate, warm vs. cached latency, SIE credit cost per lot, and a 30-lot frontier-LLM baseline comparison.
-
-Superlinked has permission to republish this project as an example.
-
-# Hisaab — Mandi Settlement & Dispute Resolution Agent
-
-**Infer-a-Thon (Superlinked × GeekRoom) · Track 1: Agentic Businesses in India**
 
 Hisaab is a WhatsApp-native multimodal intake, verification, and dispute-resolution agent that sits in front of an arhtiya's ledger—turning weighbridge slip photos, Hindi voice notes, Hinglish texts, and daily rate PDFs into verified, rule-traceable settlement JSON behind atomic munim approval.
 
@@ -100,4 +98,4 @@ python -m eval.report
 - **Live Website (Vercel):** https://hisaab-mandi.vercel.app (`/` Landing & Judge Sandbox, `/console` Munim Queue) backed by FastAPI at https://hisaab-api-mu.vercel.app (`SIE_CACHE_ONLY=1`, `DEMO_MODE=1`).
 - **1-Click Render Blueprint (Free Docker Web Service):** Uses [render.yaml](render.yaml) + root [Dockerfile](Dockerfile) to launch both FastAPI (`:8000`) and Next.js (`/` + `/console`) inside a single container.
 - **Docker Compose (2-Service Local/VM):** Run `docker compose up --build` ([docker-compose.yml](docker-compose.yml), [Dockerfile.api](Dockerfile.api), [console/Dockerfile](console/Dockerfile)).
-- **Hackathon Submission Fields & Shot List:** See [docs/SUBMISSION.md](docs/SUBMISSION.md) and [docs/PROGRESS_REPORT.md](docs/PROGRESS_REPORT.md).
+- **Submission Fields & Demo Shot List:** See [docs/SUBMISSION.md](docs/SUBMISSION.md) and [docs/PROGRESS_REPORT.md](docs/PROGRESS_REPORT.md).
