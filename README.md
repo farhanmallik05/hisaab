@@ -95,8 +95,9 @@ python -m eval.baseline_llm
 python -m eval.report
 ```
 
-### 4. Host & Submission
+### 4. Live Deployment & Submission
 
-- **1-Click Render Blueprint (Free Docker Web Service):** Uses [render.yaml](render.yaml) + root [Dockerfile](Dockerfile) to launch both FastAPI (`:8000`) and Next.js (`/` + `/console`) inside a single container (`SIE_CACHE_ONLY=1`, `DEMO_MODE=1`, `/api/hisaab/health?deep=1`).
+- **Live Website (Vercel):** https://hisaab-mandi.vercel.app (`/` Landing & Judge Sandbox, `/console` Munim Queue) backed by FastAPI at https://hisaab-api-mu.vercel.app (`SIE_CACHE_ONLY=1`, `DEMO_MODE=1`).
+- **1-Click Render Blueprint (Free Docker Web Service):** Uses [render.yaml](render.yaml) + root [Dockerfile](Dockerfile) to launch both FastAPI (`:8000`) and Next.js (`/` + `/console`) inside a single container.
 - **Docker Compose (2-Service Local/VM):** Run `docker compose up --build` ([docker-compose.yml](docker-compose.yml), [Dockerfile.api](Dockerfile.api), [console/Dockerfile](console/Dockerfile)).
 - **Hackathon Submission Fields & Shot List:** See [docs/SUBMISSION.md](docs/SUBMISSION.md) and [docs/PROGRESS_REPORT.md](docs/PROGRESS_REPORT.md).

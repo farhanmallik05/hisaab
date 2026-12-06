@@ -26,14 +26,14 @@ https://github.com/farhanmallik05/hisaab
 - GitHub file link (once pushed): `https://github.com/farhanmallik05/hisaab/blob/main/hisaab-pitch-deck.pptx`
 - Tip: Upload `hisaab-pitch-deck.pptx` to Google Drive with **"Anyone with the link can view"** enabled and paste the sharing link directly into the portal.
 
-## 5. Hosted Live Website (1-Click Deploy Options)
-1. **Render Blueprint (Free Docker Web Service — runs both Next.js `/` + FastAPI `:8000` in one container):**
-   - Click: `https://render.com/deploy?repo=https://github.com/farhanmallik05/hisaab`
-   - Uses [`render.yaml`](../render.yaml) + root [`Dockerfile`](../Dockerfile) (`SIE_CACHE_ONLY=1`, `DEMO_MODE=1`, `/tmp/hisaab.db`, auto-generated `MUNIM_API_TOKEN`, `/api/hisaab/health?deep=1`).
-2. **Vercel (`console/`) + Separate API (`Dockerfile.api`):**
-   - Deploy `console/` on Vercel with `API_URL=https://<your-api-url>` and matching `MUNIM_API_TOKEN`.
-3. **Local Production Containers (`docker-compose.yml`):**
-   - Run `docker compose up --build` to launch `api` (`8000`) and `console` (`3000`) locally.
+## 5. Live Website Link (Verified on Vercel)
+```text
+https://hisaab-mandi.vercel.app
+```
+- **Frontend (`/` Landing + Judge Sandbox + `/console` Munim Workbench):** `https://hisaab-mandi.vercel.app` (Vercel project `hisaab-mandi`, `rootDirectory: console`)
+- **Backend API (FastAPI + 7 SIE Cached Models + Deterministic `Decimal` Engine):** `https://hisaab-api-mu.vercel.app` (Vercel project `hisaab-api`, `framework: fastapi`, `SIE_CACHE_ONLY=1`, `DEMO_MODE=1`)
+- **Backup 1-Click Render Blueprint (Docker):** `https://render.com/deploy?repo=https://github.com/farhanmallik05/hisaab` using [`render.yaml`](../render.yaml) + root [`Dockerfile`](../Dockerfile).
+- **Local Production Containers (`docker-compose.yml`):** Run `docker compose up --build` to launch `api` (`8000`) and `console` (`3000`) locally.
 
 ## 6. 90-Second Demo Video Recording Shot List
 1. **0:00–0:20 (`/` Landing + X-Ray Pipeline):** Scroll through the 5-stage *Kanta Parchi -> SIE -> Reranker -> Decimal -> HITL Gate* visual proof.
