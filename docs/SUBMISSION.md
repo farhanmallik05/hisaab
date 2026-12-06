@@ -30,13 +30,13 @@ https://github.com/farhanmallik05/hisaab
 ```text
 https://hisaab-mandi.vercel.app
 ```
-- **Frontend (`/` Landing + Judge Sandbox + `/console` Munim Workbench):** `https://hisaab-mandi.vercel.app` (Vercel project `hisaab-mandi`, `rootDirectory: console`)
+- **Frontend (`/` Landing + Interactive Sandbox + `/console` Munim Workbench):** `https://hisaab-mandi.vercel.app` (Vercel project `hisaab-mandi`, `rootDirectory: console`)
 - **Backend API (FastAPI + 7 SIE Cached Models + Deterministic `Decimal` Engine):** `https://hisaab-api-mu.vercel.app` (Vercel project `hisaab-api`, `framework: fastapi`, `SIE_CACHE_ONLY=1`, `DEMO_MODE=1`)
 - **Backup 1-Click Render Blueprint (Docker):** `https://render.com/deploy?repo=https://github.com/farhanmallik05/hisaab` using [`render.yaml`](../render.yaml) + root [`Dockerfile`](../Dockerfile).
 - **Local Production Containers (`docker-compose.yml`):** Run `docker compose up --build` to launch `api` (`8000`) and `console` (`3000`) locally.
 
 ## 6. 90-Second Demo Video Recording Shot List
 1. **0:00–0:20 (`/` Landing + X-Ray Pipeline):** Scroll through the 5-stage *Kanta Parchi -> SIE -> Reranker -> Decimal -> HITL Gate* visual proof.
-2. **0:20–0:45 (`Judge Sandbox` C1 -> Atomic Race -> C5):** Run **C1** (`₹1,18,351.70`), click **Test Atomic Double-Click (Race)** to show `[200 OK | 409 Conflict]`, then click **C5** to show recomputed Hinglish dispute explanation.
+2. **0:20–0:45 (`Interactive Sandbox` C1 -> Atomic Race -> C5):** Run **C1** (`₹1,18,351.70`), click **Test Atomic Double-Click (Race)** to show `[200 OK | 409 Conflict]`, then click **C5** to show recomputed Hinglish dispute explanation.
 3. **0:45–1:05 (C3 Smudged Slip + C4 Moisture Hold + Red-Team Lab):** Show **C3** refusing arithmetic mismatch (`4120` vs `4180`), resolving without overwriting raw OCR, **C4** `>14%` DFPD hold, and blocking tampered Hindi word-number injections.
 4. **1:05–1:30 (`/console` + `/case/[id]` + WhatsApp Simulator):** Open Queue, simulate inbound WhatsApp delivery, and trigger **Issue Advance** on an advance inquiry case.

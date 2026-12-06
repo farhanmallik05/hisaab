@@ -95,7 +95,7 @@ python -m eval.report
 
 ### 4. Live Deployment & Submission
 
-- **Live Website (Vercel):** https://hisaab-mandi.vercel.app (`/` Landing & Judge Sandbox, `/console` Munim Queue) backed by FastAPI at https://hisaab-api-mu.vercel.app (`SIE_CACHE_ONLY=1`, `DEMO_MODE=1`).
+- **Live Website (Vercel):** https://hisaab-mandi.vercel.app (`/` Landing & Interactive Sandbox, `/console` Munim Queue) backed by FastAPI at https://hisaab-api-mu.vercel.app (`SIE_CACHE_ONLY=1`, `DEMO_MODE=1`).
 - **1-Click Render Blueprint (Free Docker Web Service):** Uses [render.yaml](render.yaml) + root [Dockerfile](Dockerfile) to launch both FastAPI (`:8000`) and Next.js (`/` + `/console`) inside a single container.
 - **Docker Compose (2-Service Local/VM):** Run `docker compose up --build` ([docker-compose.yml](docker-compose.yml), [Dockerfile.api](Dockerfile.api), [console/Dockerfile](console/Dockerfile)).
 - **Submission Fields & Demo Shot List:** See [docs/SUBMISSION.md](docs/SUBMISSION.md) and [docs/PROGRESS_REPORT.md](docs/PROGRESS_REPORT.md).

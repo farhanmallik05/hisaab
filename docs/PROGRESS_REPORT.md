@@ -86,7 +86,7 @@ Changed vs. `02f6d85`: **12 modified tracked files, 9 untracked files (`1376 ins
 3. **Verify Docker Compose & CI Cloud Green (`Priority: P1`):** [Dockerfile.api](../Dockerfile.api), [console/Dockerfile](../console/Dockerfile), [docker-compose.yml](../docker-compose.yml), and [.github/workflows/ci.yml](../.github/workflows/ci.yml) exist but have not yet been executed in Docker or observed green on GitHub Actions after push.
 4. **Record 3-Minute Demo Video (`Priority: P0`):** Capture walkthrough of `C1` -> Approve -> `C5` EXPLAIN, `C3` override preserving raw OCR, WhatsApp Cloud simulator + template gating, `Issue Advance`, and [docs/EVAL.md](../docs/EVAL.md).
 
-### B. Post-Hackathon / Pre-Pilot Hardening (Surfaced by Evaluation Audit)
+### B. Production / Pre-Pilot Hardening (Surfaced by Evaluation Audit)
 1. **Console Session Auth:** `/api/hisaab/[...path]` injects `MUNIM_API_TOKEN` without verifying a *munim* login/session cookie — add operator auth before exposing port `3000` beyond localhost.
 2. **Full-Payload REST HMAC:** Sign full raw request + upload digests on `POST /cases` (currently `POST /cases` signs `sender_phone|text`, while `/webhooks/whatsapp` verifies raw HTTP body bytes cleanly).
 3. **Real Field Corpus & Live Channels:** Collect 50+ real photographed thermal *kanta parchis* and ambient rural audio outside `config/aliases.yaml`; validate live Meta Cloud Graph API credentials (`WHATSAPP_MODE=live`) and replace mock payouts (`engine/payments.py`) with bank NEFT/RTGS batch CSV export or RazorpayX.

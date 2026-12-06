@@ -52,7 +52,7 @@ Every coding agent working on this repository MUST obey these 10 invariants with
 6. **Atomic Idempotent Approval:** `POST /cases/{id}/approve` executes a single atomic SQL conditional update (`UPDATE cases SET status='PAID', updated_at=? WHERE id=? AND status='PENDING_APPROVAL'`) and checks `rowcount == 1` before recording the approval, calling `payments.pay`, or sending `PAID`. Double-clicks cannot double-pay or spam messages.
 7. **Authenticated Mutating Endpoints & Upload Safety:** Munim routes (`/approve`, `/reject`, `/admin/reset`) require `Authorization: Bearer <MUNIM_API_TOKEN>`. `/admin/reset` also requires `DEMO_MODE=1`. File uploads enforce a 10 MB limit and strict extension/MIME allowlists.
 8. **Lazy SIE Client & Atomic Disk Cache:** `engine/sie.py` initializes `SIEClient()` lazily on first live call (never at module import), so `SIE_CACHE_ONLY=1` unit and E2E tests run offline without `SIE_API_KEY`. Cache files write atomically via temp file + `os.replace()`. Retries trigger *only* on transient `429`/`503`/timeouts and honor `Retry-After`.
-9. **SQLite-First Persistence:** Use SQLite (`WAL` mode, `BEGIN IMMEDIATE` transactions) + local `data/uploads/` behind a clean `Store` protocol in `engine/store.py`. Do not waste hackathon hours debugging Supabase RLS/CORS; keep Postgres swappable via the same interface.
+9. **SQLite-First Persistence:** Use SQLite (`WAL` mode, `BEGIN IMMEDIATE` transactions) + local `data/uploads/` behind a clean `Store` protocol in `engine/store.py`, keeping Postgres swappable via the same interface.
 10. **Strict Test Discipline:** Thresholds in `config/thresholds.json` are fitted on the 30-lot `dev` split only. The 70-lot `test` split is evaluated once at the end and reported honestly with exact counts (`k/n`) alongside percentages.
 
 ---
@@ -747,7 +747,7 @@ NEXT_PUBLIC_MUNIM_TOKEN=dev-munim-secret
 
 ---
 
-## 15. Phased Vibe-Coding Execution Playbook (~60 Hours Total)
+## 15. Phased Execution Playbook
 
 Execute these phases strictly in order. Do not start the next phase until the current phase's **Acceptance Gate** passes.
 
@@ -757,23 +757,23 @@ Execute these phases strictly in order. Do not start the next phase until the cu
 3. Generate `data/rates/rates_2026-12-03.pdf` via ReportLab and create 1 sample slip + 1 Hindi `.ogg` clip.
 4. **Acceptance Gate:** `python -m engine.sie --smoke` succeeds on all 7 SIE models and writes verified shapes to `docs/sie_smoke.md`.
 
-### Phase 1 — Deterministic Core & Golden Tests (Hours 6–16 · Fri 4 Dec)
+### Phase 1 — Deterministic Core & Golden Tests
 1. Implement `engine/rules.py`, `engine/numerals_hi.py`, `engine/slip.py`, `engine/messages.py` (with `messages_hi.yaml` + `messages_en.yaml` + upgraded `number_check`), and `engine/guard.py`.
 2. Write `tests/test_rules_golden.py`, `tests/test_numerals.py`, `tests/test_slip_parse.py`, and `tests/test_messages_guard.py`.
 3. **Acceptance Gate:** `pytest tests/test_rules_golden.py tests/test_numerals.py tests/test_slip_parse.py tests/test_messages_guard.py` passes 100% offline.
 
-### Phase 2 — Perception, Matching & Acyclic Graph (Hours 16–30 · Sat 5 Dec)
+### Phase 2 — Perception, Matching & Acyclic Graph
 1. Implement `engine/rates.py`, `engine/voice.py`, `engine/match.py`, `engine/decide.py` (`pre_check` -> `compute` -> `post_decide` + multi-lot `EXPLAIN`), `engine/graph.py` (parallel perception pool), `engine/store.py` (SQLite WAL + atomic approve), and `engine/payments.py`.
 2. Build locked fixtures `data/fixtures/c1..c5/` and `api/main.py` (Bearer auth, upload limits, `to_thread`).
 3. **Acceptance Gate:** Run C1–C5 live once to warm `.cache/sie/`, then `SIE_CACHE_ONLY=1 pytest tests/test_api_concurrency.py` passes (including double-approve `409`, auth `401`, and all 5 E2E fixtures).
 
-### Phase 3 — 100-Lot Eval Harness & Ablation (Hours 30–44 · Sun 6 Dec)
+### Phase 3 — 100-Lot Eval Harness & Ablation
 1. Implement `eval/gen_dataset.py`, `eval/render_slips.py`, `eval/make_voice.py`, `eval/fit_thresholds.py`, `eval/run_eval.py`, and `eval/report.py`.
 2. Fit thresholds on `dev` (30 lots). Run `test` (70 lots) in both `dense+rerank` and `dense` modes, plus the 20+20 guard suite. Record 10 real Hindi voice clips for M7 WER.
 3. Optional P1 (only if >= 14 hours remain): run `eval/baseline_llm.py` on 30 test lots.
 4. **Acceptance Gate:** `docs/EVAL.md` generated with real test numbers, confusion matrix, dense vs. reranker table, cost/latency, and 10 worst failures.
 
-### Phase 4 — Thin 2-Screen Approval Console (Hours 44–54 · Sun 6 Dec)
+### Phase 4 — Thin 2-Screen Approval Console
 1. Build `console/` (Next.js App Router, Noto Sans Devanagari): Queue (`/`) + Case Workbench (`/case/[id]`) with side-by-side slip image, candidate confidence bars, rule-ID settlement table, guard/number-check badges, audit timeline, and Approve/Reject buttons.
 2. **Acceptance Gate:** Run C1 -> Approve -> C5 -> C2 -> C3 -> C4 cleanly through the browser UI with zero console errors.
 
