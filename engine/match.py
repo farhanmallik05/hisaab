@@ -105,7 +105,8 @@ def _score_query(
         return Match(kind=kind, chosen_id=None, confidence=None, method="none", outcome="no_match", candidates=[])
 
     active_mode = mode or os.getenv("MATCH_MODE", "dense+rerank")
-    cfg = (thresholds or load_thresholds())[kind]
+    all_thresh = thresholds or load_thresholds()
+    cfg = all_thresh.get(f"{kind}_dense", all_thresh[kind]) if active_mode == "dense" else all_thresh[kind]
     floor = float(cfg["floor"])
     accept = float(cfg["accept"])
     margin = float(cfg["margin"])

@@ -51,3 +51,6 @@ HOLD_CARRY_FORWARD: |
 
 MUNIM_FLAG: |
   चेतावनी (MUNIM_FLAG): किसान {farmer_id} की पर्ची {slip_no} के पुनर्गणना या सुरक्षा जांच में विसंगति मिली है ({reason})। किसान को कोई संदेश नहीं भेजा गया।
+
+ADVANCE_STATUS: |
+  {farmer_name} जी, आपके खाते में वर्तमान में ₹{open_principal_inr} की खुली पेशगी दर्ज है। नई पेशगी ({requested_inr}) मुनीम जी की मंज़ूरी के लिए कतार में रखी गई है।

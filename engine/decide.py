@@ -91,6 +91,10 @@ def pre_check(
     if voice.intent in {"dispute_deduction", "settlement_query"}:
         return "explain", Decision(action="EXPLAIN", message_kind="EXPLAIN", reasons=[voice.intent]), updated_checks, {}
 
+    # Gate 0b: Advance request -> ADVANCE_STATUS handler
+    if voice.intent == "advance_request":
+        return "advance", Decision(action="HOLD", message_kind="ADVANCE_STATUS", reasons=["ADVANCE_REQUEST_QUEUED"]), updated_checks, {}
+
     # Gate 1: Missing slip
     if slip is None:
         return "compose", Decision(action="ASK", message_kind="ASK_SLIP", reasons=["NO_SLIP_ATTACHED"]), updated_checks, {}
@@ -335,7 +339,10 @@ def handle_explain(
         for line in stored_s.lines
         if line.rule_id.startswith("ADV_PRINCIPAL_")
     ]
-    advances = _load_advances_by_ids(adv_ids) if adv_ids else []
+    if adv_ids:
+        advances = store.get_advances_by_ids(adv_ids) if hasattr(store, "get_advances_by_ids") else _load_advances_by_ids(adv_ids)
+    else:
+        advances = []
     target_settle_date = target.slip.date or settle_date
     recomputed = compute_settlement(
         rate_row_id=stored_s.rate_row_id,
@@ -379,6 +386,38 @@ def handle_explain(
             "gross_inr": fmt_inr(recomputed.gross_value),
             "net_inr": fmt_inr(recomputed.net_payable),
             "target_case_id": target.case_id,
+        },
+    )
+
+
+def handle_advance_request(
+    *,
+    voice: VoiceFacts,
+    farmer: Match,
+    store: Any,
+) -> tuple[Status, Decision, dict[str, Any]]:
+    """Report current open advance balance and queue advance request for munim review."""
+    if farmer.outcome != "accepted" or not farmer.chosen_id:
+        return (
+            Status.NEEDS_INFO,
+            Decision(action="ASK", message_kind="ASK_IDENTITY", reasons=["FARMER_UNIDENTIFIED"]),
+            {},
+        )
+    open_advs = (
+        store.list_open_advances(farmer.chosen_id)
+        if store is not None and hasattr(store, "list_open_advances")
+        else load_open_advances(farmer.chosen_id)
+    )
+    total_open = sum((a.principal_inr for a in open_advs), Decimal("0.00"))
+    req_amt = voice.advance_claimed if voice.advance_claimed is not None else Decimal("0.00")
+    return (
+        Status.HELD,
+        Decision(action="HOLD", message_kind="ADVANCE_STATUS", reasons=["ADVANCE_REQUEST_QUEUED"]),
+        {
+            "open_principal_inr": fmt_inr(total_open),
+            "requested_inr": f"₹{fmt_inr(req_amt)}" if voice.advance_claimed is not None else "unspecified",
+            "open_principal_val": str(total_open),
+            "requested_val": str(req_amt),
         },
     )
 

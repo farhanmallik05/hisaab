@@ -76,16 +76,6 @@ def extract_settlement_number_sets(settlement: Settlement) -> tuple[set[Decimal]
     return allowed, required
 
 
-def _maybe_polish(kind: str, raw_text: str, lang: str) -> str:
-    """Optional LLM polish allowed ONLY for non-money ASK/HOLD messages when POLISH=1."""
-    if kind in _MONEY_BEARING_KINDS or os.getenv("POLISH", "0") != "1":
-        return raw_text
-    # No LLM key configured -> deterministic fallback
-    if not os.getenv("LLM_API_KEY"):
-        return raw_text
-    return raw_text
-
-
 def render_message(
     *,
     kind: str,
@@ -102,16 +92,7 @@ def render_message(
     if kind not in templates:
         raise KeyError(f"Unknown message template kind: {kind}")
 
-    raw_text = templates[kind].format(**params).strip()
-    text = raw_text
-
-    if kind not in _MONEY_BEARING_KINDS and os.getenv("POLISH", "0") == "1":
-        polished = _maybe_polish(kind, raw_text, lang)
-        if allowed_numbers is not None and required_numbers is not None:
-            if number_check(polished, allowed_numbers, required_numbers):
-                text = polished
-        elif numbers_in(polished) == numbers_in(raw_text):
-            text = polished
+    text = templates[kind].format(**params).strip()
 
     if allowed_numbers is not None and required_numbers is not None:
         ctx_nums: set[Decimal] = set()

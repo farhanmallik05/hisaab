@@ -7,28 +7,33 @@ import {
   CaseDetailResponse,
   Match,
   STATUS_COLORS,
+  VarietyOption,
   approveCase,
+  exportCsvUrl,
   fetchCaseDetail,
-  fetchUploadBlobUrl,
+  fetchVarieties,
   fmtInr,
   rejectCase,
+  replyToCase,
+  resolveCase,
+  slipProxyUrl,
 } from "@/lib/api";
 
 function CandidateBars({ title, match }: { title: string; match: Match | null }) {
   if (!match) return null;
   const outcomeTone =
     match.outcome === "accepted"
-      ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+      ? "bg-emerald-50 text-emerald-900 border-emerald-200"
       : match.outcome === "ambiguous"
-      ? "bg-amber-50 text-amber-800 border-amber-200"
-      : "bg-rose-50 text-rose-800 border-rose-200";
+      ? "bg-amber-50 text-amber-900 border-amber-200"
+      : "bg-rose-50 text-rose-900 border-rose-200";
 
   return (
     <div className="rounded-lg border border-zinc-200 p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wide text-zinc-600">{title}</span>
+        <span className="text-xs font-semibold uppercase tracking-wide text-zinc-700">{title}</span>
         <div className="flex items-center gap-1.5">
-          <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] text-zinc-600">
+          <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] text-zinc-700">
             {match.method}
           </span>
           <span className={`rounded border px-2 py-0.5 text-[11px] font-medium ${outcomeTone}`}>
@@ -37,7 +42,7 @@ function CandidateBars({ title, match }: { title: string; match: Match | null })
         </div>
       </div>
       {match.candidates.length === 0 ? (
-        <p className="text-xs text-zinc-500">No candidates matched.</p>
+        <p className="text-xs text-zinc-600">No candidates matched.</p>
       ) : (
         <div className="space-y-2">
           {match.candidates.slice(0, 3).map((cand, idx) => {
@@ -46,7 +51,7 @@ function CandidateBars({ title, match }: { title: string; match: Match | null })
             return (
               <div key={cand.id} className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
-                  <span className={idx === 0 ? "font-medium text-zinc-900" : "text-zinc-600"}>
+                  <span className={idx === 0 ? "font-medium text-zinc-900" : "text-zinc-700"}>
                     {cand.id} · {cand.label}
                   </span>
                   <span className="font-mono text-[11px] text-zinc-600">
@@ -76,8 +81,12 @@ export default function CaseWorkbenchPage() {
   const caseId = params.id;
 
   const [detail, setDetail] = useState<CaseDetailResponse | null>(null);
-  const [slipBlobUrl, setSlipBlobUrl] = useState<string | null>(null);
+  const [varieties, setVarieties] = useState<VarietyOption[]>([]);
   const [note, setNote] = useState("");
+  const [replyText, setReplyText] = useState("");
+  const [overrideNetKg, setOverrideNetKg] = useState("");
+  const [overrideVariety, setOverrideVariety] = useState("");
+  const [overrideMoisture, setOverrideMoisture] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -86,6 +95,16 @@ export default function CaseWorkbenchPage() {
       const data = await fetchCaseDetail(caseId);
       setDetail(data);
       setError(null);
+      if (data.case.slip) {
+        const s = data.case.slip;
+        setOverrideNetKg((prev) =>
+          prev || String(s.gross_kg && s.tare_kg ? s.gross_kg - s.tare_kg : s.net_kg ?? "")
+        );
+        setOverrideMoisture((prev) => prev || (s.moisture_pct ?? ""));
+      }
+      if (data.case.variety?.chosen_id) {
+        setOverrideVariety((prev) => prev || data.case.variety?.chosen_id || "");
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load case");
     }
@@ -93,33 +112,10 @@ export default function CaseWorkbenchPage() {
 
   useEffect(() => {
     load();
+    fetchVarieties().then(setVarieties).catch(() => {});
     const timer = setInterval(load, 3000);
     return () => clearInterval(timer);
   }, [load]);
-
-  const slipImagePath = detail?.case.slip_image_url;
-  useEffect(() => {
-    let active = true;
-    let objectUrl: string | null = null;
-    if (slipImagePath) {
-      fetchUploadBlobUrl(slipImagePath)
-        .then((url) => {
-          if (active) {
-            objectUrl = url;
-            setSlipBlobUrl(url);
-          } else {
-            URL.revokeObjectURL(url);
-          }
-        })
-        .catch(() => {
-          if (active) setSlipBlobUrl(null);
-        });
-    }
-    return () => {
-      active = false;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [slipImagePath]);
 
   const handleApprove = async () => {
     setSubmitting(true);
@@ -147,6 +143,39 @@ export default function CaseWorkbenchPage() {
     }
   };
 
+  const handleResolve = async () => {
+    setSubmitting(true);
+    setError(null);
+    try {
+      await resolveCase(caseId, {
+        note: note || "Munim verified and resolved exception",
+        net_kg: overrideNetKg ? Number(overrideNetKg) : undefined,
+        variety_code: overrideVariety || undefined,
+        moisture_pct: overrideMoisture || undefined,
+      });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Resolve failed");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleFarmerReply = async () => {
+    if (!replyText.trim()) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      await replyToCase(caseId, replyText.trim());
+      setReplyText("");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Reply failed");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   if (!detail) {
     return (
       <div className="space-y-4">
@@ -154,9 +183,11 @@ export default function CaseWorkbenchPage() {
           ← Back to Queue
         </Link>
         {error ? (
-          <div className="rounded-lg border border-rose-300 bg-rose-50 p-4 text-sm text-rose-800">{error}</div>
+          <div role="alert" className="rounded-lg border border-rose-300 bg-rose-50 p-4 text-sm text-rose-900">
+            {error}
+          </div>
         ) : (
-          <div className="rounded-xl border border-[var(--border)] bg-white p-8 text-center text-sm text-zinc-500">
+          <div className="rounded-xl border border-[var(--border)] bg-white p-8 text-center text-sm text-zinc-600">
             Loading case {caseId}...
           </div>
         )}
@@ -166,54 +197,60 @@ export default function CaseWorkbenchPage() {
 
   const c = detail.case;
   const canDecide = c.status === "PENDING_APPROVAL";
+  const canResolve = c.status === "NEEDS_INFO" || c.status === "HELD";
+  const imgSrc = slipProxyUrl(c.slip_image_url);
 
   return (
     <div className="space-y-5">
-      {/* Top breadcrumb & status */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Link
             href="/"
-            className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+            className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 hover:bg-zinc-50"
           >
             ← Queue
           </Link>
           <div>
-            <h1 className="text-lg font-semibold text-zinc-900">
-              {c.slip?.slip_no || c.case_id}
-            </h1>
-            <p className="font-mono text-xs text-zinc-500">
+            <h1 className="text-lg font-semibold text-zinc-900">{c.slip?.slip_no || c.case_id}</h1>
+            <p className="font-mono text-xs text-zinc-600">
               {c.case_id} · Phone {c.sender_phone} · {c.rules_version}
             </p>
           </div>
         </div>
-        <span
-          className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${STATUS_COLORS[c.status]}`}
-        >
-          {c.status}
-        </span>
+        <div className="flex items-center gap-2">
+          <a
+            href={exportCsvUrl(c.case_id)}
+            className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 hover:bg-zinc-50"
+          >
+            Export Ledger CSV
+          </a>
+          <span
+            className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${STATUS_COLORS[c.status]}`}
+          >
+            {c.status}
+          </span>
+        </div>
       </div>
 
       {error && (
-        <div className="rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+        <div role="alert" className="rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-900">
           {error}
         </div>
       )}
 
-      {/* 2-Column Workbench */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* LEFT COLUMN: Original Slip + Parsed Fields + Validation Checks */}
+        {/* LEFT COLUMN */}
         <div className="space-y-5 lg:col-span-5">
           <section className="rounded-xl border border-[var(--border)] bg-white p-4 shadow-xs">
             <h2 className="mb-3 text-sm font-semibold text-zinc-900">Weighbridge Slip (Kanta Parchi)</h2>
-            {slipBlobUrl ? (
+            {imgSrc ? (
               <img
-                src={slipBlobUrl}
-                alt="Weighbridge Slip"
+                src={imgSrc}
+                alt={`Weighbridge slip for ${c.case_id}`}
                 className="w-full rounded-lg border border-zinc-200 object-contain"
               />
             ) : (
-              <div className="flex h-44 items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-zinc-50 text-xs text-zinc-500">
+              <div className="flex h-44 items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-zinc-50 text-xs text-zinc-600">
                 No slip image attached
               </div>
             )}
@@ -221,29 +258,29 @@ export default function CaseWorkbenchPage() {
             {c.slip && (
               <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-zinc-100 pt-3 text-xs">
                 <div>
-                  <dt className="text-zinc-500">Slip No.</dt>
+                  <dt className="text-zinc-600">Slip No.</dt>
                   <dd className="font-mono font-medium text-zinc-900">{c.slip.slip_no || "—"}</dd>
                 </div>
                 <div>
-                  <dt className="text-zinc-500">Date</dt>
+                  <dt className="text-zinc-600">Date</dt>
                   <dd className="font-mono font-medium text-zinc-900">{c.slip.date || "—"}</dd>
                 </div>
                 <div>
-                  <dt className="text-zinc-500">Commodity OCR</dt>
+                  <dt className="text-zinc-600">Commodity OCR</dt>
                   <dd className="font-medium text-zinc-900">{c.slip.commodity_text || "—"}</dd>
                 </div>
                 <div>
-                  <dt className="text-zinc-500">Vehicle</dt>
+                  <dt className="text-zinc-600">Vehicle</dt>
                   <dd className="font-mono text-zinc-900">{c.slip.vehicle_no || "—"}</dd>
                 </div>
                 <div>
-                  <dt className="text-zinc-500">Gross / Tare</dt>
+                  <dt className="text-zinc-600">Gross / Tare</dt>
                   <dd className="font-mono-num text-zinc-900">
                     {c.slip.gross_kg ?? "—"} / {c.slip.tare_kg ?? "—"} kg
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-zinc-500">Net Wt / Moisture</dt>
+                  <dt className="text-zinc-600">Net Wt / Moisture</dt>
                   <dd className="font-mono-num font-semibold text-zinc-900">
                     {c.slip.net_kg ?? "—"} kg · {c.slip.moisture_pct ?? "—"}%
                   </dd>
@@ -255,7 +292,7 @@ export default function CaseWorkbenchPage() {
           <section className="rounded-xl border border-[var(--border)] bg-white p-4 shadow-xs">
             <h2 className="mb-3 text-sm font-semibold text-zinc-900">Deterministic Gate Checks</h2>
             {c.checks.length === 0 ? (
-              <p className="text-xs text-zinc-500">No slip checks recorded.</p>
+              <p className="text-xs text-zinc-600">No slip checks recorded.</p>
             ) : (
               <ul className="space-y-2">
                 {c.checks.map((chk) => (
@@ -263,15 +300,15 @@ export default function CaseWorkbenchPage() {
                     key={chk.id}
                     className={`rounded-lg border px-3 py-2 text-xs ${
                       chk.ok
-                        ? "border-emerald-200 bg-emerald-50/70 text-emerald-900"
-                        : "border-rose-200 bg-rose-50/80 text-rose-900"
+                        ? "border-emerald-200 bg-emerald-50/70 text-emerald-950"
+                        : "border-rose-200 bg-rose-50/80 text-rose-950"
                     }`}
                   >
                     <div className="flex items-center justify-between font-semibold">
                       <span className="font-mono">{chk.id}</span>
                       <span>{chk.ok ? "PASS" : "FAIL"}</span>
                     </div>
-                    <p className="mt-0.5 text-[11px] opacity-85">{chk.detail}</p>
+                    <p className="mt-0.5 text-[11px] opacity-90">{chk.detail}</p>
                   </li>
                 ))}
               </ul>
@@ -279,9 +316,8 @@ export default function CaseWorkbenchPage() {
           </section>
         </div>
 
-        {/* RIGHT COLUMN: Voice, Candidates, Settlement Table, Guarded Messages, Timeline & Approval */}
+        {/* RIGHT COLUMN */}
         <div className="space-y-5 lg:col-span-7">
-          {/* Voice & Intent */}
           {c.voice && (
             <section className="rounded-xl border border-[var(--border)] bg-white p-4 shadow-xs">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -289,32 +325,30 @@ export default function CaseWorkbenchPage() {
                   Farmer Input ({c.voice.source === "voice" ? "Whisper ASR" : "Text"})
                 </h2>
                 <div className="flex gap-1.5 text-xs">
-                  <span className="rounded bg-zinc-100 px-2 py-0.5 font-mono text-zinc-700">
+                  <span className="rounded bg-zinc-100 px-2 py-0.5 font-mono text-zinc-800">
                     lang={c.voice.detected_lang}
                   </span>
-                  <span className="rounded bg-indigo-50 px-2 py-0.5 font-mono text-indigo-800">
+                  <span className="rounded bg-indigo-50 px-2 py-0.5 font-mono text-indigo-900">
                     intent={c.voice.intent}
                   </span>
                 </div>
               </div>
-              <p className="rounded-lg bg-zinc-50 p-3 text-sm leading-relaxed text-zinc-800">
+              <p className="rounded-lg bg-zinc-50 p-3 text-sm leading-relaxed text-zinc-900">
                 {c.voice.transcript || "—"}
               </p>
             </section>
           )}
 
-          {/* Top-3 Farmer & Variety Candidates */}
           <section className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--border)] bg-white p-4 shadow-xs sm:grid-cols-2">
             <CandidateBars title="Farmer Match" match={c.farmer} />
             <CandidateBars title="Variety Match" match={c.variety} />
           </section>
 
-          {/* Itemized Rule-ID Settlement Table */}
           <section className="rounded-xl border border-[var(--border)] bg-white p-4 shadow-xs">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-sm font-semibold text-zinc-900">Rule-Tagged Settlement</h2>
               {c.settlement && (
-                <span className="font-mono text-xs text-zinc-600">
+                <span className="font-mono text-xs text-zinc-700">
                   {c.settlement.rate_row_id} @ {fmtInr(c.settlement.rate_per_qtl)}/qtl ·{" "}
                   {c.settlement.net_qtl} qtl
                 </span>
@@ -322,23 +356,23 @@ export default function CaseWorkbenchPage() {
             </div>
 
             {!c.settlement ? (
-              <div className="rounded-lg border border-dashed border-zinc-300 bg-zinc-50 p-4 text-xs text-zinc-600">
+              <div className="rounded-lg border border-dashed border-zinc-300 bg-zinc-50 p-4 text-xs text-zinc-700">
                 No settlement drafted ({c.decision?.message_kind || c.status}). Zero amounts calculated.
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-zinc-200 text-xs">
-                  <thead className="bg-zinc-50 text-zinc-500">
+                  <thead className="bg-zinc-50 text-zinc-600">
                     <tr>
-                      <th className="px-3 py-2 text-left">Rule ID</th>
-                      <th className="px-3 py-2 text-left">Description &amp; Basis</th>
-                      <th className="px-3 py-2 text-right">Amount</th>
+                      <th scope="col" className="px-3 py-2 text-left">Rule ID</th>
+                      <th scope="col" className="px-3 py-2 text-left">Description &amp; Basis</th>
+                      <th scope="col" className="px-3 py-2 text-right">Amount</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100">
                     <tr className="bg-zinc-50/40 font-medium">
-                      <td className="px-3 py-2 font-mono text-zinc-700">GROSS</td>
-                      <td className="px-3 py-2 text-zinc-800">
+                      <td className="px-3 py-2 font-mono text-zinc-800">GROSS</td>
+                      <td className="px-3 py-2 text-zinc-900">
                         {c.settlement.net_qtl} qtl × {fmtInr(c.settlement.rate_per_qtl)}
                       </td>
                       <td className="font-mono-num px-3 py-2 text-right text-zinc-900">
@@ -347,20 +381,20 @@ export default function CaseWorkbenchPage() {
                     </tr>
                     {c.settlement.lines.map((line) => (
                       <tr key={line.rule_id}>
-                        <td className="px-3 py-2 font-mono text-[11px] text-zinc-600">{line.rule_id}</td>
+                        <td className="px-3 py-2 font-mono text-[11px] text-zinc-700">{line.rule_id}</td>
                         <td className="px-3 py-2">
-                          <div className="font-medium text-zinc-800">{line.label_hi}</div>
-                          <div className="text-[11px] text-zinc-500">
+                          <div className="font-medium text-zinc-900">{line.label_hi}</div>
+                          <div className="text-[11px] text-zinc-600">
                             {line.label_en} · {line.basis}
                           </div>
                         </td>
                         <td
                           className={`font-mono-num px-3 py-2 text-right font-medium ${
                             line.sign === "-"
-                              ? "text-rose-700"
+                              ? "text-rose-800"
                               : line.sign === "info"
-                              ? "text-zinc-400"
-                              : "text-emerald-700"
+                              ? "text-zinc-500"
+                              : "text-emerald-800"
                           }`}
                         >
                           {line.sign === "-" ? "-" : line.sign === "info" ? "(info) " : "+"}
@@ -369,7 +403,7 @@ export default function CaseWorkbenchPage() {
                       </tr>
                     ))}
                     <tr className="bg-amber-50/70 text-sm font-bold">
-                      <td className="px-3 py-2.5 font-mono text-amber-900">NET_PAYABLE</td>
+                      <td className="px-3 py-2.5 font-mono text-amber-950">NET_PAYABLE</td>
                       <td className="px-3 py-2.5 text-amber-950">शुद्ध देय राशि (Net Payable)</td>
                       <td className="font-mono-num px-3 py-2.5 text-right text-amber-950">
                         {fmtInr(c.settlement.net_payable)}
@@ -381,7 +415,6 @@ export default function CaseWorkbenchPage() {
             )}
           </section>
 
-          {/* Outbound Guarded Messages */}
           <section className="rounded-xl border border-[var(--border)] bg-white p-4 shadow-xs">
             <h2 className="mb-3 text-sm font-semibold text-zinc-900">Outbound Messages &amp; Guardrails</h2>
             <div className="space-y-3">
@@ -389,10 +422,10 @@ export default function CaseWorkbenchPage() {
                 <div key={idx} className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-3">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-1.5">
-                      <span className="rounded bg-zinc-800 px-2 py-0.5 font-mono text-[11px] text-white">
+                      <span className="rounded bg-zinc-900 px-2 py-0.5 font-mono text-[11px] text-white">
                         {m.kind}
                       </span>
-                      <span className="text-zinc-600">
+                      <span className="text-zinc-700">
                         to:{m.to} · lang:{m.lang}
                       </span>
                     </div>
@@ -400,8 +433,8 @@ export default function CaseWorkbenchPage() {
                       <span
                         className={`rounded border px-2 py-0.5 text-[11px] font-medium ${
                           m.number_check_ok
-                            ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                            : "border-rose-200 bg-rose-50 text-rose-800"
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                            : "border-rose-200 bg-rose-50 text-rose-900"
                         }`}
                       >
                         number_check: {m.number_check_ok ? "OK" : "FAIL"}
@@ -410,14 +443,14 @@ export default function CaseWorkbenchPage() {
                         <span
                           className={`rounded border px-2 py-0.5 text-[11px] font-medium ${
                             m.guard.allow
-                              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                              : "border-rose-200 bg-rose-50 text-rose-800"
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                              : "border-rose-200 bg-rose-50 text-rose-900"
                           }`}
                         >
                           Qwen3Guard: {m.guard.verdict}
                         </span>
                       )}
-                      <span className="rounded border border-zinc-300 bg-white px-2 py-0.5 font-mono text-[11px] text-zinc-700">
+                      <span className="rounded border border-zinc-300 bg-white px-2 py-0.5 font-mono text-[11px] text-zinc-800">
                         {m.state}
                       </span>
                     </div>
@@ -430,7 +463,94 @@ export default function CaseWorkbenchPage() {
             </div>
           </section>
 
-          {/* Munim HITL Approval Controls */}
+          {/* Farmer Reply & Munim Exception Resolution (eliminates NEEDS_INFO/HELD dead ends) */}
+          {canResolve && (
+            <section className="space-y-4 rounded-xl border border-sky-200 bg-sky-50/40 p-4 shadow-xs">
+              <div>
+                <h2 className="text-sm font-semibold text-zinc-900">Exception Resolution</h2>
+                <p className="text-xs text-zinc-700">
+                  Simulate a farmer WhatsApp reply or manually confirm corrected slip fields to recalculate deterministically.
+                </p>
+              </div>
+
+              {c.status === "NEEDS_INFO" && (
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <input
+                    type="text"
+                    aria-label="Farmer clarification reply"
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value)}
+                    placeholder="Simulate farmer reply (e.g., 4180 or Sharbati FAQ)..."
+                    className="flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleFarmerReply}
+                    disabled={submitting || !replyText.trim()}
+                    className="cursor-pointer rounded-lg bg-sky-800 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-900 disabled:opacity-50"
+                  >
+                    Send Farmer Reply
+                  </button>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-3 border-t border-sky-200 pt-3 sm:grid-cols-4">
+                <div>
+                  <label className="block text-[11px] font-medium text-zinc-700" htmlFor="override-net">
+                    Verified Net (kg)
+                  </label>
+                  <input
+                    id="override-net"
+                    type="number"
+                    value={overrideNetKg}
+                    onChange={(e) => setOverrideNetKg(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 font-mono text-xs text-zinc-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-zinc-700" htmlFor="override-variety">
+                    Variety Code
+                  </label>
+                  <select
+                    id="override-variety"
+                    value={overrideVariety}
+                    onChange={(e) => setOverrideVariety(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900"
+                  >
+                    <option value="">Keep detected</option>
+                    {varieties.map((v) => (
+                      <option key={v.code} value={v.code}>
+                        {v.code} · {v.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-zinc-700" htmlFor="override-moist">
+                    Moisture (%)
+                  </label>
+                  <input
+                    id="override-moist"
+                    type="text"
+                    value={overrideMoisture}
+                    onChange={(e) => setOverrideMoisture(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 font-mono text-xs text-zinc-900"
+                  />
+                </div>
+                <div className="flex items-end">
+                  <button
+                    type="button"
+                    onClick={handleResolve}
+                    disabled={submitting}
+                    className="w-full cursor-pointer rounded-lg bg-amber-800 px-3 py-2 text-xs font-semibold text-white hover:bg-amber-900 disabled:opacity-50"
+                  >
+                    Resolve &amp; Recalculate
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
+
           <section className="rounded-xl border border-[var(--border)] bg-white p-4 shadow-xs">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-sm font-semibold text-zinc-900">Munim Human-in-the-Loop Gate</h2>
@@ -444,24 +564,27 @@ export default function CaseWorkbenchPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <input
                 type="text"
+                aria-label="Munim audit note"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                disabled={!canDecide || submitting}
+                disabled={(!canDecide && !canResolve) || submitting}
                 placeholder="Optional munim audit note..."
                 className="flex-1 rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 focus:border-amber-700 focus:outline-none disabled:bg-zinc-100"
               />
               <div className="flex gap-2">
                 <button
+                  type="button"
                   onClick={handleApprove}
                   disabled={!canDecide || submitting}
-                  className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                  className="cursor-pointer rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {submitting ? "Processing..." : "Approve & Pay"}
                 </button>
                 <button
+                  type="button"
                   onClick={handleReject}
                   disabled={!canDecide || submitting}
-                  className="rounded-lg border border-rose-300 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-800 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                  className="cursor-pointer rounded-lg border border-rose-300 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-900 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Reject
                 </button>
@@ -469,7 +592,6 @@ export default function CaseWorkbenchPage() {
             </div>
           </section>
 
-          {/* Immutable Audit Timeline */}
           <section className="rounded-xl border border-[var(--border)] bg-white p-4 shadow-xs">
             <h2 className="mb-3 text-sm font-semibold text-zinc-900">Audit Timeline</h2>
             <ol className="space-y-2 text-xs">
@@ -479,11 +601,11 @@ export default function CaseWorkbenchPage() {
                     <span className="font-mono font-semibold text-zinc-800">{ev.node}</span>
                     <span className="mx-1.5 text-zinc-400">·</span>
                     <span className="font-medium text-amber-900">{ev.kind}</span>
-                    <div className="mt-0.5 font-mono text-[11px] text-zinc-500">
+                    <div className="mt-0.5 font-mono text-[11px] text-zinc-600">
                       {JSON.stringify(ev.data)}
                     </div>
                   </div>
-                  <span className="shrink-0 font-mono text-[11px] text-zinc-400">
+                  <span className="shrink-0 font-mono text-[11px] text-zinc-500">
                     {ev.ts.slice(11, 19)}
                   </span>
                 </li>
@@ -491,7 +613,6 @@ export default function CaseWorkbenchPage() {
             </ol>
           </section>
 
-          {/* Inspectable Typed CaseOutput JSON */}
           <details className="rounded-xl border border-[var(--border)] bg-white p-4 shadow-xs">
             <summary className="cursor-pointer text-sm font-semibold text-zinc-900">
               Inspect Persisted CaseOutput JSON

@@ -51,3 +51,6 @@ HOLD_CARRY_FORWARD: |
 
 MUNIM_FLAG: |
   ALERT (MUNIM_FLAG): Verification mismatch or guardrail block on farmer {farmer_id}, slip {slip_no} ({reason}). No message was sent to the farmer.
+
+ADVANCE_STATUS: |
+  {farmer_name}, your ledger currently shows ₹{open_principal_inr} in open advances. Your new advance request ({requested_inr}) has been queued for munim review.

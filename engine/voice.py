@@ -9,6 +9,7 @@ from typing import Any, Literal
 import numpy as np
 import yaml
 
+from engine.match import load_aliases, load_farmers
 from engine.numerals_hi import extract_numbers, normalize_text
 from engine.schemas import VoiceFacts
 from engine.sie import embed, ner, transcribe
@@ -100,6 +101,53 @@ def extract_slip_no_mention(text: str) -> str | None:
     return raw
 
 
+_DEV_SELF_INTRO_RE = re.compile(
+    r"(?:मैं|मेरा नाम)\s+([\u0900-\u097f]+(?:\s+[\u0900-\u097f]+){1,2})"
+)
+_GENERIC_VARIETY_WORDS = {"wheat", "गेहूं", "गेहु", "faq", "grade b", "aaj", "gehu"}
+
+
+def _lexicon_ner_fallback(
+    text: str, farmer_mention: str | None, variety_mention: str | None
+) -> tuple[str | None, str | None]:
+    """Deterministic multilingual fallback when GLiNER misses Devanagari spans."""
+    if not text.strip():
+        return farmer_mention, variety_mention
+
+    low = text.lower()
+
+    if farmer_mention is None:
+        for f in load_farmers():
+            if f.name_hi and f.name_hi in text:
+                farmer_mention = f.name_hi
+                break
+            if f.name_en and f.name_en.lower() in low:
+                farmer_mention = f.name_en
+                break
+        if farmer_mention is None:
+            m_intro = _DEV_SELF_INTRO_RE.search(text)
+            if m_intro:
+                cand = m_intro.group(1).strip(" ।,.")
+                if not any(stop in cand for stop in ("गेहूं", "पर्ची", "बोल", "रहा")):
+                    farmer_mention = cand
+
+    if variety_mention is None:
+        aliases = load_aliases()
+        candidates: list[str] = []
+        for entry in aliases.values():
+            for term in [entry.get("variety_hi", ""), entry.get("variety_en", ""), *entry.get("aliases", [])]:
+                t = str(term).strip()
+                if len(t) >= 4 and t.lower() not in _GENERIC_VARIETY_WORDS:
+                    candidates.append(t)
+        # Prefer longest exact match (e.g., "शर्बती गेहूं" or "WHT SHARBATI FAQ")
+        for term in sorted(candidates, key=len, reverse=True):
+            if term in text or term.lower() in low:
+                variety_mention = term
+                break
+
+    return farmer_mention, variety_mention
+
+
 def extract_voice_facts(
     audio_bytes: bytes | None = None,
     audio_fmt: str | None = None,
@@ -156,6 +204,7 @@ def extract_voice_facts(
                 farmer_mention = txt
             elif lbl in ("wheat_variety", "variety", "crop") and variety_mention is None:
                 variety_mention = txt
+        farmer_mention, variety_mention = _lexicon_ner_fallback(combined, farmer_mention, variety_mention)
 
     return VoiceFacts(
         transcript=combined,

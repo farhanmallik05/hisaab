@@ -4,6 +4,11 @@
     "accept": 0.77,
     "margin": 0.03
   },
+  "variety_dense": {
+    "floor": 0.2,
+    "accept": 0.48,
+    "margin": 0.03
+  },
   "farmer": {
     "floor": 0.42,
     "accept": 0.65,

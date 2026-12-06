@@ -1,0 +1,31 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    ports:
+      - "8000:8000"
+    environment:
+      SIE_API_KEY: ${SIE_API_KEY:-}
+      SIE_CACHE_ONLY: ${SIE_CACHE_ONLY:-1}
+      DEMO_MODE: ${DEMO_MODE:-1}
+      MUNIM_API_TOKEN: ${MUNIM_API_TOKEN:-dev-munim-secret}
+      DB_PATH: /data/hisaab.db
+      UPLOADS_DIR: /data/uploads
+    volumes:
+      - hisaab_data:/data
+
+  console:
+    build:
+      context: .
+      dockerfile: console/Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      API_URL: http://api:8000
+      MUNIM_API_TOKEN: ${MUNIM_API_TOKEN:-dev-munim-secret}
+    depends_on:
+      - api
+
+volumes:
+  hisaab_data:

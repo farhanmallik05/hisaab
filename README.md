@@ -16,7 +16,8 @@ Hisaab is a WhatsApp-native multimodal intake, verification, and dispute-resolut
 - **Zero LLM Math:** All currency, weight, moisture cut (DFPD RMS 2025-26: <=12% accepted, 12–14% full-value cut, >14% `Q_MOISTURE_REJECT`), fee, and simple-interest advance calculations run in deterministic `decimal.Decimal` (`ROUND_HALF_UP`) in [engine/rules.py](engine/rules.py).
 - **Zero LLM Rewriting on Money Messages:** `SETTLEMENT`, `EXPLAIN`, and `PAID` messages render strictly from bilingual templates ([config/messages_hi.yaml](config/messages_hi.yaml), [config/messages_en.yaml](config/messages_en.yaml)), verified by signed + Hindi-word `number_check` ([engine/messages.py](engine/messages.py)) and `Qwen/Qwen3Guard-Gen-4B` ([engine/guard.py](engine/guard.py)).
 - **7 SIE Specialist Models ([engine/sie.py](engine/sie.py)):** `openai/whisper-large-v3-turbo`, `zai-org/GLM-OCR`, `docling`, `urchade/gliner_multi-v2.1`, `BAAI/bge-m3`, `tencent/R3-rerank-0.6b` *(used on SIE Serverless where `bge-reranker-v2-m3` is unavailable)*, and `Qwen/Qwen3Guard-Gen-4B`, wrapped with lazy initialization, SHA-256 atomic disk caching, and retry handling.
-- **Acyclic Graph (`pre_check -> compute -> post_decide`):** Runs parallel perception in `ThreadPoolExecutor`, routes unclear/ambiguous cases to `ASK`, holds broken rules (`>14.0%` moisture or negative net carry-forward) as `HELD`, handles multi-lot `EXPLAIN` recomputation, and gates payouts behind atomic SQLite WAL approval (`PENDING_APPROVAL -> PAID`).
+- **Acyclic Graph (`pre_check -> compute -> post_decide`):** Runs parallel perception in `ThreadPoolExecutor`, routes unclear/ambiguous cases to `ASK`, holds broken rules (`>14.0%` moisture or negative net carry-forward) as `HELD`, handles multi-lot `EXPLAIN` recomputation + `ADVANCE_STATUS`, resolves `NEEDS_INFO` via `/reply` or munim `/resolve`, atomically recovers SQLite advances on `PENDING_APPROVAL -> PAID`, and exports Tally/Marg CSVs via `/cases/{id}/export.csv`.
+- **Security & BFF Auth:** Next.js App Router proxies all munim requests through `/api/hisaab/[...path]` server-side (no Bearer token in browser JS); `POST /cases` enforces 10 MB upload limits, rate limiting, and optional `INTAKE_HMAC_SECRET` webhook signatures.
 
 ## Closest Existing Products
 
@@ -32,12 +33,12 @@ Hisaab is a WhatsApp-native multimodal intake, verification, and dispute-resolut
 | Metric | Measured Result | Exact Counts |
 | --- | --- | --- |
 | **M1: Silent Wrong Answers (70-lot test)** | **0** | `0/70` |
-| **M2: Net-Payable Exact Match (±₹1)** | **93.9%** *(₹0.00 error on drafted)* | `46/49` *(3 blurred Devanagari OCR slips held safely)* |
-| **M3: Variety Accepted Precision (`dense+rerank`)** | **100.0%** *(vs `0/0` dense-only at dev threshold)* | `59/59` |
+| **M2: Net-Payable Exact Match (±₹1)** | **98.0%** *(₹0.00 error on drafted)* | `48/49` *(1 blurred Devanagari OCR slip held safely)* |
+| **M3: Variety Uplift (`dense` vs `dense+rerank`)** | **98.4% Top-1 · 100.0% Precision** | `61/62` (`48/49` draft) vs `60/62` (`46/49` draft) |
 | **M4: Farmer Match Accuracy** | **100.0%** | `70/70` |
 | **M5: Guard & Number-Check Catch Rate** | **100.0%** | `20/20` tampered numbers + `20/20` abusive (`Qwen3Guard`) |
 | **30-Lot Single-Prompt LLM Baseline (`Qwen/Qwen3.8-27B-FP8`)** | **0.0%** exact (`max err ₹1,24,909.34`) | `0/30` exact, `30/30` silent wrong |
-| **SIE Latency** | **458 ms p50** / `1089 ms p95` warm · **0 ms** cached | 514 warm / 9,964 cached calls |
+| **SIE Latency & Cost** | **482 ms p50** / `1447 ms p95` warm · **0 ms** cached | ~6.12 credits/call (~30–35 credits/uncached lot; 0 on cache hits) |
 
 ## Live Demo Cases (C1–C5)
 

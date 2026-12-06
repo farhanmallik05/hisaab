@@ -17,14 +17,12 @@ export interface Candidate {
 
 export interface Match {
   kind: "variety" | "farmer";
-  chosen_id: string | NoneOrStr;
+  chosen_id: string | null;
   confidence: number | null;
   method: "phone" | "dense" | "dense+rerank" | "none";
   outcome: "accepted" | "ambiguous" | "no_match";
   candidates: Candidate[];
 }
-
-type NoneOrStr = string | null;
 
 export interface SlipFields {
   slip_no: string | null;
@@ -137,14 +135,13 @@ export interface CaseDetailResponse {
   events: CaseEvent[];
 }
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-const MUNIM_TOKEN = process.env.NEXT_PUBLIC_MUNIM_TOKEN || "dev-munim-secret";
-
-function authHeaders(): HeadersInit {
-  return {
-    Authorization: `Bearer ${MUNIM_TOKEN}`,
-  };
+export interface VarietyOption {
+  code: string;
+  label: string;
+  label_hi: string;
 }
+
+const BFF_BASE = "/api/hisaab";
 
 export function fmtInr(val: string | number | null | undefined): string {
   if (val === null || val === undefined || val === "") return "—";
@@ -168,35 +165,39 @@ export function fmtInr(val: string | number | null | undefined): string {
   return `${neg ? "-" : ""}₹${grouped}.${frac}`;
 }
 
-export async function fetchHealth(): Promise<{ status: string; rules_version: string; cache_only: boolean }> {
-  const res = await fetch(`${API_URL}/health`, { cache: "no-store" });
-  if (!res.ok) throw new Error(`Health check failed: ${res.status}`);
-  return res.json();
+export function slipProxyUrl(slipImageUrl: string | null): string | null {
+  if (!slipImageUrl) return null;
+  const clean = slipImageUrl.startsWith("/") ? slipImageUrl : `/${slipImageUrl}`;
+  return `${BFF_BASE}${clean}`;
+}
+
+export function exportCsvUrl(caseId: string): string {
+  return `${BFF_BASE}/cases/${encodeURIComponent(caseId)}/export.csv`;
 }
 
 export async function fetchCases(status?: string): Promise<CaseOutput[]> {
   const qs = status && status !== "ALL" ? `?status=${encodeURIComponent(status)}` : "";
-  const res = await fetch(`${API_URL}/cases${qs}`, {
-    headers: authHeaders(),
-    cache: "no-store",
-  });
+  const res = await fetch(`${BFF_BASE}/cases${qs}`, { cache: "no-store" });
   if (!res.ok) throw new Error(`Failed to fetch cases (${res.status})`);
   return res.json();
 }
 
 export async function fetchCaseDetail(caseId: string): Promise<CaseDetailResponse> {
-  const res = await fetch(`${API_URL}/cases/${encodeURIComponent(caseId)}`, {
-    headers: authHeaders(),
-    cache: "no-store",
-  });
+  const res = await fetch(`${BFF_BASE}/cases/${encodeURIComponent(caseId)}`, { cache: "no-store" });
   if (!res.ok) throw new Error(`Failed to fetch case ${caseId} (${res.status})`);
   return res.json();
 }
 
+export async function fetchVarieties(): Promise<VarietyOption[]> {
+  const res = await fetch(`${BFF_BASE}/varieties`, { cache: "no-store" });
+  if (!res.ok) return [];
+  return res.json();
+}
+
 export async function approveCase(caseId: string, note = ""): Promise<CaseOutput> {
-  const res = await fetch(`${API_URL}/cases/${encodeURIComponent(caseId)}/approve`, {
+  const res = await fetch(`${BFF_BASE}/cases/${encodeURIComponent(caseId)}/approve`, {
     method: "POST",
-    headers: { ...authHeaders(), "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ decided_by: "munim-console", note }),
   });
   if (!res.ok) {
@@ -207,9 +208,9 @@ export async function approveCase(caseId: string, note = ""): Promise<CaseOutput
 }
 
 export async function rejectCase(caseId: string, note = ""): Promise<CaseOutput> {
-  const res = await fetch(`${API_URL}/cases/${encodeURIComponent(caseId)}/reject`, {
+  const res = await fetch(`${BFF_BASE}/cases/${encodeURIComponent(caseId)}/reject`, {
     method: "POST",
-    headers: { ...authHeaders(), "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ decided_by: "munim-console", note }),
   });
   if (!res.ok) {
@@ -219,10 +220,44 @@ export async function rejectCase(caseId: string, note = ""): Promise<CaseOutput>
   return res.json();
 }
 
-export async function runFixture(fid: string): Promise<CaseOutput> {
-  const res = await fetch(`${API_URL}/admin/run-fixture/${encodeURIComponent(fid)}`, {
+export async function resolveCase(
+  caseId: string,
+  payload: {
+    note?: string;
+    net_kg?: number;
+    variety_code?: string;
+    moisture_pct?: string;
+  }
+): Promise<CaseOutput> {
+  const res = await fetch(`${BFF_BASE}/cases/${encodeURIComponent(caseId)}/resolve`, {
     method: "POST",
-    headers: authHeaders(),
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ decided_by: "munim-console", ...payload }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || `Resolve failed (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function replyToCase(caseId: string, text: string): Promise<CaseOutput> {
+  const form = new FormData();
+  form.append("text", text);
+  const res = await fetch(`${BFF_BASE}/cases/${encodeURIComponent(caseId)}/reply`, {
+    method: "POST",
+    body: form,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || `Reply failed (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function runFixture(fid: string): Promise<CaseOutput> {
+  const res = await fetch(`${BFF_BASE}/admin/run-fixture/${encodeURIComponent(fid)}`, {
+    method: "POST",
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
@@ -232,23 +267,11 @@ export async function runFixture(fid: string): Promise<CaseOutput> {
 }
 
 export async function resetDemo(): Promise<void> {
-  const res = await fetch(`${API_URL}/admin/reset`, {
-    method: "POST",
-    headers: authHeaders(),
-  });
+  const res = await fetch(`${BFF_BASE}/admin/reset`, { method: "POST" });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.detail || `Reset failed (${res.status})`);
   }
-}
-
-export async function fetchUploadBlobUrl(slipImageUrl: string): Promise<string> {
-  const res = await fetch(`${API_URL}${slipImageUrl}`, {
-    headers: authHeaders(),
-  });
-  if (!res.ok) throw new Error(`Image fetch failed (${res.status})`);
-  const blob = await res.blob();
-  return URL.createObjectURL(blob);
 }
 
 export const STATUS_COLORS: Record<CaseStatus, string> = {

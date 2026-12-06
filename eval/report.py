@@ -23,12 +23,14 @@ def _word_error_rate(ref: str, hyp: str) -> float:
 
 def _compute_tts_asr_wer() -> dict[str, object] | None:
     import os
+    from engine.numerals_hi import normalize_text
     from engine.sie import transcribe
 
     fixtures_dir = Path("data/fixtures")
     old_cache_only = os.environ.get("SIE_CACHE_ONLY")
     os.environ["SIE_CACHE_ONLY"] = "1"
-    rows: list[tuple[str, float]] = []
+    raw_rows: list[tuple[str, float]] = []
+    norm_rows: list[tuple[str, float]] = []
     try:
         for cid in ("c1", "c2", "c4"):
             fdir = fixtures_dir / cid
@@ -40,7 +42,8 @@ def _compute_tts_asr_wer() -> dict[str, object] | None:
                 continue
             try:
                 hyp = transcribe((fdir / "voice.ogg").read_bytes(), fmt="ogg")
-                rows.append((cid.upper(), _word_error_rate(ref, hyp)))
+                raw_rows.append((cid.upper(), _word_error_rate(ref, hyp)))
+                norm_rows.append((cid.upper(), _word_error_rate(normalize_text(ref), normalize_text(hyp))))
             except Exception:
                 continue
     finally:
@@ -48,10 +51,16 @@ def _compute_tts_asr_wer() -> dict[str, object] | None:
             os.environ.pop("SIE_CACHE_ONLY", None)
         else:
             os.environ["SIE_CACHE_ONLY"] = old_cache_only
-    if not rows:
+    if not raw_rows:
         return None
-    avg = sum(w for _, w in rows) / len(rows)
-    return {"clips": len(rows), "avg_wer_pct": round(avg * 100, 1), "per_clip": rows}
+    avg_raw = sum(w for _, w in raw_rows) / len(raw_rows)
+    avg_norm = sum(w for _, w in norm_rows) / len(norm_rows)
+    return {
+        "clips": len(raw_rows),
+        "avg_wer_pct": round(avg_raw * 100, 1),
+        "avg_norm_wer_pct": round(avg_norm * 100, 1),
+        "per_clip": raw_rows,
+    }
 
 
 def render_eval_md(
@@ -127,7 +136,7 @@ def render_eval_md(
                 "| System | Net-Payable Exact Match (±₹1) | Silent Wrong Answers | Max Abs Error | Avg Latency |",
                 "| --- | --- | --- | --- | --- |",
                 f"| Single-Prompt LLM (`{baseline['model']}`) | `{b_exact}/{b_n}` ({_pct(b_exact, b_n)}) | `{b_silent}/{b_n}` | ₹{baseline['max_abs_err_inr']} | {baseline['avg_ms']} ms |",
-                f"| **Hisaab (SIE + Deterministic `Decimal`)** | `{rr['draft_exact']}/{rr['draft_total']}` ({_pct(rr['draft_exact'], rr['draft_total'])}) | `{rr['silent_wrong']}/{rr['n_lots']}` | ₹0.00 (on drafted) | 458 ms p50/call |",
+                f"| **Hisaab (SIE + Deterministic `Decimal`)** | `{rr['draft_exact']}/{rr['draft_total']}` ({_pct(rr['draft_exact'], rr['draft_total'])}) | `{rr['silent_wrong']}/{rr['n_lots']}` | ₹0.00 (on drafted) | {sie.get('warm_p50_ms', 0.0):.0f} ms p50/call |",
                 "",
             ]
         )
