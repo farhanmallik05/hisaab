@@ -54,3 +54,6 @@ MUNIM_FLAG: |
 
 ADVANCE_STATUS: |
   {farmer_name}, your ledger currently shows ₹{open_principal_inr} in open advances. Your new advance request ({requested_inr}) has been queued for munim review.
+
+ADVANCE_ISSUED: |
+  {farmer_name}, your new advance {advance_id} of ₹{amount_inr} has been approved and issued (TX: {tx_id}). Your total open advance balance is now ₹{open_total_inr}.

@@ -4,13 +4,15 @@ import csv
 import json
 import sqlite3
 from contextlib import closing
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Callable, Protocol
 
 from engine.money import r2, to_decimal
 from engine.rules import AdvanceRow
 from engine.schemas import ApprovalRecord, CaseOutput, Message, Status
+from engine.whatsapp import load_whatsapp_templates
 
 
 class ConflictError(RuntimeError):
@@ -40,6 +42,16 @@ class Store(Protocol):
         paid_msg_fn: Callable[[CaseOutput, str], Message],
     ) -> CaseOutput: ...
     def reject_case(self, case_id: str, decided_by: str, note: str) -> CaseOutput: ...
+    def issue_advance(
+        self,
+        case_id: str,
+        amount_inr: Decimal,
+        decided_by: str,
+        note: str,
+        issue_date: date,
+        pay_fn: Callable[[CaseOutput, Decimal], str],
+        issued_msg_fn: Callable[[CaseOutput, AdvanceRow, Decimal, Decimal, str], Message],
+    ) -> tuple[AdvanceRow, CaseOutput]: ...
     def reset(self) -> None: ...
 
 
@@ -63,8 +75,9 @@ class SQLiteStore:
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.db_path, timeout=30.0, isolation_level=None, check_same_thread=False)
         conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA journal_mode=WAL;")
         conn.execute("PRAGMA foreign_keys=ON;")
+        conn.execute("PRAGMA synchronous=NORMAL;")
+        conn.execute("PRAGMA temp_store=MEMORY;")
         return conn
 
     def _seed_advances(self, conn: sqlite3.Connection) -> None:
@@ -87,6 +100,18 @@ class SQLiteStore:
                         row.get("note", "").strip(),
                     ),
                 )
+
+    def _seed_wa_templates(self, conn: sqlite3.Connection) -> None:
+        now = _utc_now().isoformat()
+        for kind, tpl in load_whatsapp_templates().items():
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO wa_templates
+                    (kind, template_name, category, approval_status, reason, updated_at)
+                VALUES (?, ?, ?, ?, '', ?)
+                """,
+                (kind, tpl["template_name"], tpl["category"], tpl["approval_status"], now),
+            )
 
     def _init_schema(self) -> None:
         with closing(self._connect()) as conn:
@@ -135,6 +160,47 @@ class SQLiteStore:
                     recovered_case_id TEXT,
                     recovered_at TEXT
                 );
+
+                CREATE TABLE IF NOT EXISTS inbound_dedup (
+                    msg_id TEXT PRIMARY KEY,
+                    case_id TEXT NOT NULL,
+                    sender_phone TEXT NOT NULL,
+                    ts TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS wa_customer_windows (
+                    phone_digits TEXT PRIMARY KEY,
+                    last_inbound_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS wa_templates (
+                    kind TEXT PRIMARY KEY,
+                    template_name TEXT NOT NULL,
+                    category TEXT NOT NULL,
+                    approval_status TEXT NOT NULL CHECK (approval_status IN ('APPROVED', 'PENDING', 'REJECTED')),
+                    reason TEXT NOT NULL DEFAULT '',
+                    updated_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS wa_outbox (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
+                    recipient TEXT NOT NULL,
+                    kind TEXT NOT NULL,
+                    external_msg_id TEXT,
+                    mode TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    template_name TEXT,
+                    template_status TEXT,
+                    error TEXT,
+                    ts TEXT NOT NULL
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_cases_status_created ON cases (status, created_at DESC);
+                CREATE INDEX IF NOT EXISTS idx_cases_farmer_status ON cases (farmer_id, status, created_at DESC);
+                CREATE INDEX IF NOT EXISTS idx_case_events_case ON case_events (case_id, id);
+                CREATE INDEX IF NOT EXISTS idx_advances_farmer_status ON advances (farmer_id, status, date);
+                CREATE INDEX IF NOT EXISTS idx_wa_outbox_ext_id ON wa_outbox (external_msg_id);
                 """
             )
             cnt = conn.execute("SELECT COUNT(*) FROM advances").fetchone()[0]
@@ -146,6 +212,206 @@ class SQLiteStore:
                 except Exception:
                     conn.execute("ROLLBACK")
                     raise
+            tpl_cnt = conn.execute("SELECT COUNT(*) FROM wa_templates").fetchone()[0]
+            if tpl_cnt == 0:
+                conn.execute("BEGIN IMMEDIATE")
+                try:
+                    self._seed_wa_templates(conn)
+                    conn.execute("COMMIT")
+                except Exception:
+                    conn.execute("ROLLBACK")
+                    raise
+
+    @staticmethod
+    def _phone_digits(phone: str) -> str:
+        d = "".join(ch for ch in phone if ch.isdigit())
+        return d[-10:] if len(d) >= 10 else d
+
+    def get_dedup_case(self, msg_id: str) -> str | None:
+        with closing(self._connect()) as conn:
+            row = conn.execute("SELECT case_id FROM inbound_dedup WHERE msg_id = ?", (msg_id,)).fetchone()
+            return str(row["case_id"]) if row else None
+
+    def record_inbound_dedup(self, msg_id: str, case_id: str, sender_phone: str) -> None:
+        now = _utc_now().isoformat()
+        with closing(self._connect()) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                conn.execute(
+                    "INSERT OR IGNORE INTO inbound_dedup (msg_id, case_id, sender_phone, ts) VALUES (?, ?, ?, ?)",
+                    (msg_id, case_id, sender_phone, now),
+                )
+                conn.execute("COMMIT")
+            except Exception:
+                conn.execute("ROLLBACK")
+                raise
+
+    def touch_wa_window(self, sender_phone: str, inbound_at: datetime | None = None) -> None:
+        digits = self._phone_digits(sender_phone)
+        if not digits:
+            return
+        ts = (inbound_at or _utc_now()).isoformat()
+        with closing(self._connect()) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                conn.execute(
+                    """
+                    INSERT INTO wa_customer_windows (phone_digits, last_inbound_at)
+                    VALUES (?, ?)
+                    ON CONFLICT(phone_digits) DO UPDATE SET last_inbound_at=excluded.last_inbound_at
+                    """,
+                    (digits, ts),
+                )
+                conn.execute("COMMIT")
+            except Exception:
+                conn.execute("ROLLBACK")
+                raise
+
+    def is_within_wa_window(self, sender_phone: str, hours: int = 24) -> bool:
+        digits = self._phone_digits(sender_phone)
+        if not digits:
+            return False
+        with closing(self._connect()) as conn:
+            row = conn.execute(
+                "SELECT last_inbound_at FROM wa_customer_windows WHERE phone_digits = ?",
+                (digits,),
+            ).fetchone()
+            if row is None:
+                return False
+            try:
+                dt = datetime.fromisoformat(str(row["last_inbound_at"]))
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=timezone.utc)
+                return (_utc_now() - dt) <= timedelta(hours=hours)
+            except ValueError:
+                return False
+
+    def list_wa_templates(self) -> list[dict[str, Any]]:
+        with closing(self._connect()) as conn:
+            rows = conn.execute(
+                "SELECT kind, template_name, category, approval_status, reason, updated_at FROM wa_templates ORDER BY kind ASC"
+            ).fetchall()
+            return [dict(r) for r in rows]
+
+    def get_wa_template(self, kind: str) -> dict[str, Any] | None:
+        with closing(self._connect()) as conn:
+            row = conn.execute(
+                "SELECT kind, template_name, category, approval_status, reason, updated_at FROM wa_templates WHERE kind = ?",
+                (kind,),
+            ).fetchone()
+            return dict(row) if row else None
+
+    def set_wa_template_status(self, kind_or_name: str, approval_status: str, reason: str = "") -> dict[str, Any]:
+        status_clean = approval_status.strip().upper()
+        if status_clean not in {"APPROVED", "PENDING", "REJECTED"}:
+            raise ValueError(f"Unsupported approval_status: {approval_status}")
+        now = _utc_now().isoformat()
+        with closing(self._connect()) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                cur = conn.execute(
+                    """
+                    UPDATE wa_templates
+                    SET approval_status = ?, reason = ?, updated_at = ?
+                    WHERE kind = ? OR template_name = ?
+                    """,
+                    (status_clean, reason, now, kind_or_name, kind_or_name),
+                )
+                if cur.rowcount == 0:
+                    conn.execute("ROLLBACK")
+                    raise NotFoundError(kind_or_name)
+                row = conn.execute(
+                    "SELECT kind, template_name, category, approval_status, reason, updated_at FROM wa_templates WHERE kind = ? OR template_name = ?",
+                    (kind_or_name, kind_or_name),
+                ).fetchone()
+                conn.execute("COMMIT")
+                return dict(row)
+            except Exception:
+                try:
+                    conn.execute("ROLLBACK")
+                except sqlite3.Error:
+                    pass
+                raise
+
+    def record_wa_outbox(
+        self,
+        *,
+        case_id: str,
+        recipient: str,
+        kind: str,
+        external_msg_id: str | None,
+        mode: str,
+        status: str,
+        template_name: str | None,
+        template_status: str | None,
+        error: str | None = None,
+    ) -> None:
+        now = _utc_now().isoformat()
+        with closing(self._connect()) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                conn.execute(
+                    """
+                    INSERT INTO wa_outbox
+                        (case_id, recipient, kind, external_msg_id, mode, status, template_name, template_status, error, ts)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (case_id, recipient, kind, external_msg_id, mode, status, template_name, template_status, error, now),
+                )
+                conn.execute("COMMIT")
+            except Exception:
+                conn.execute("ROLLBACK")
+                raise
+
+    def apply_wa_status_update(self, external_msg_id: str, status: str, error: str | None = None) -> str | None:
+        now = _utc_now().isoformat()
+        with closing(self._connect()) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                row = conn.execute(
+                    "SELECT case_id FROM wa_outbox WHERE external_msg_id = ? ORDER BY id DESC LIMIT 1",
+                    (external_msg_id,),
+                ).fetchone()
+                if row is None:
+                    conn.execute("COMMIT")
+                    return None
+                case_id = str(row["case_id"])
+                conn.execute(
+                    "UPDATE wa_outbox SET status = ?, error = ? WHERE external_msg_id = ?",
+                    (status, error, external_msg_id),
+                )
+                c_row = conn.execute("SELECT output_json FROM cases WHERE id = ?", (case_id,)).fetchone()
+                if c_row is not None:
+                    case = CaseOutput.model_validate_json(c_row["output_json"])
+                    new_msgs = []
+                    for m in case.messages:
+                        if m.external_msg_id == external_msg_id:
+                            new_msgs.append(m.model_copy(update={"delivery_status": status, "delivery_error": error}))
+                        else:
+                            new_msgs.append(m)
+                    case.messages = new_msgs
+                    conn.execute(
+                        "UPDATE cases SET output_json = ?, updated_at = ? WHERE id = ?",
+                        (case.model_dump_json(), now, case_id),
+                    )
+                    conn.execute(
+                        "INSERT INTO case_events (case_id, ts, node, kind, data_json) VALUES (?, ?, ?, ?, ?)",
+                        (
+                            case_id,
+                            now,
+                            "whatsapp",
+                            "WHATSAPP_STATUS_UPDATE",
+                            json.dumps({"external_msg_id": external_msg_id, "status": status, "error": error}),
+                        ),
+                    )
+                conn.execute("COMMIT")
+                return case_id
+            except Exception:
+                try:
+                    conn.execute("ROLLBACK")
+                except sqlite3.Error:
+                    pass
+                raise
 
     def ping(self) -> bool:
         with closing(self._connect()) as conn:
@@ -407,7 +673,10 @@ class SQLiteStore:
                     raise NotFoundError(case_id)
 
                 cur = conn.execute(
-                    "UPDATE cases SET status='REJECTED', updated_at=? WHERE id=? AND status='PENDING_APPROVAL'",
+                    """
+                    UPDATE cases SET status='REJECTED', updated_at=?
+                    WHERE id=? AND (status='PENDING_APPROVAL' OR (status='HELD' AND intent='advance_request'))
+                    """,
                     (now_iso, case_id),
                 )
                 if cur.rowcount != 1:
@@ -453,15 +722,143 @@ class SQLiteStore:
                     pass
                 raise
 
+    def issue_advance(
+        self,
+        case_id: str,
+        amount_inr: Decimal,
+        decided_by: str,
+        note: str,
+        issue_date: date,
+        pay_fn: Callable[[CaseOutput, Decimal], str],
+        issued_msg_fn: Callable[[CaseOutput, AdvanceRow, Decimal, Decimal, str], Message],
+    ) -> tuple[AdvanceRow, CaseOutput]:
+        amt = r2(to_decimal(amount_inr))
+        if amt <= Decimal("0"):
+            raise ValueError("Advance amount must be greater than zero")
+        now = _utc_now()
+        now_iso = now.isoformat()
+        with closing(self._connect()) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                row = conn.execute("SELECT status, output_json FROM cases WHERE id = ?", (case_id,)).fetchone()
+                if row is None:
+                    conn.execute("ROLLBACK")
+                    raise NotFoundError(case_id)
+                case = CaseOutput.model_validate_json(row["output_json"])
+                if case.decision is None or case.decision.message_kind != "ADVANCE_STATUS":
+                    conn.execute("ROLLBACK")
+                    raise ConflictError(f"Case {case_id} is not an ADVANCE_STATUS request")
+                if case.farmer is None or not case.farmer.chosen_id:
+                    conn.execute("ROLLBACK")
+                    raise ConflictError(f"Case {case_id} has no verified farmer_id")
+
+                cur = conn.execute(
+                    "UPDATE cases SET status='PAID', updated_at=? WHERE id=? AND status='HELD'",
+                    (now_iso, case_id),
+                )
+                if cur.rowcount != 1:
+                    conn.execute("ROLLBACK")
+                    raise ConflictError(f"Case {case_id} is in status {row['status']}, expected HELD")
+
+                farmer_id = case.farmer.chosen_id
+                base_adv_id = f"A-{case_id.removeprefix('CASE-')[:8]}"
+                adv_id = base_adv_id
+                idx = 2
+                while conn.execute("SELECT 1 FROM advances WHERE advance_id = ?", (adv_id,)).fetchone() is not None:
+                    adv_id = f"{base_adv_id}-{idx}"
+                    idx += 1
+
+                adv_note = note.strip() or f"Issued from {case_id}"
+                conn.execute(
+                    """
+                    INSERT INTO advances
+                        (advance_id, farmer_id, date, principal_inr, status, note, recovered_case_id, recovered_at)
+                    VALUES (?, ?, ?, ?, 'open', ?, NULL, NULL)
+                    """,
+                    (adv_id, farmer_id, issue_date.isoformat(), str(amt), adv_note),
+                )
+
+                open_rows = conn.execute(
+                    "SELECT principal_inr FROM advances WHERE farmer_id = ? AND status = 'open'",
+                    (farmer_id,),
+                ).fetchall()
+                open_total = sum((r2(to_decimal(r["principal_inr"])) for r in open_rows), Decimal("0.00"))
+
+                adv_row = AdvanceRow(
+                    advance_id=adv_id,
+                    farmer_id=farmer_id,
+                    date=issue_date,
+                    principal_inr=amt,
+                    status="open",
+                    note=adv_note,
+                )
+
+                tx_id = pay_fn(case, amt)
+                conn.execute(
+                    """
+                    INSERT INTO approvals (id, case_id, decision, decided_by, note, tx_id, ts)
+                    VALUES (?, ?, 'approve', ?, ?, ?, ?)
+                    """,
+                    (f"APR-{case_id}", case_id, decided_by, adv_note, tx_id, now_iso),
+                )
+
+                issued_msg = issued_msg_fn(case, adv_row, amt, open_total, tx_id)
+                case.status = Status.PAID
+                case.approval = ApprovalRecord(
+                    decision="approve",
+                    decided_by=decided_by,
+                    note=adv_note,
+                    tx_id=tx_id,
+                    ts=now,
+                )
+                case.messages = list(case.messages) + [issued_msg]
+
+                conn.execute(
+                    "UPDATE cases SET output_json = ? WHERE id = ?",
+                    (case.model_dump_json(), case_id),
+                )
+                conn.execute(
+                    "INSERT INTO case_events (case_id, ts, node, kind, data_json) VALUES (?, ?, ?, ?, ?)",
+                    (
+                        case_id,
+                        now_iso,
+                        "advance",
+                        "ADVANCE_ISSUED",
+                        json.dumps(
+                            {
+                                "advance_id": adv_id,
+                                "farmer_id": farmer_id,
+                                "amount_inr": str(amt),
+                                "open_total_inr": str(open_total),
+                                "decided_by": decided_by,
+                                "tx_id": tx_id,
+                            }
+                        ),
+                    ),
+                )
+                conn.execute("COMMIT")
+                return adv_row, case
+            except Exception:
+                try:
+                    conn.execute("ROLLBACK")
+                except sqlite3.Error:
+                    pass
+                raise
+
     def reset(self) -> None:
         with closing(self._connect()) as conn:
             conn.execute("BEGIN IMMEDIATE")
             try:
                 conn.execute("DELETE FROM approvals")
                 conn.execute("DELETE FROM case_events")
+                conn.execute("DELETE FROM wa_outbox")
                 conn.execute("DELETE FROM cases")
                 conn.execute("DELETE FROM advances")
+                conn.execute("DELETE FROM inbound_dedup")
+                conn.execute("DELETE FROM wa_customer_windows")
+                conn.execute("DELETE FROM wa_templates")
                 self._seed_advances(conn)
+                self._seed_wa_templates(conn)
                 conn.execute("COMMIT")
             except Exception:
                 conn.execute("ROLLBACK")

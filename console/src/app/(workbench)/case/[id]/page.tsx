@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -13,6 +14,7 @@ import {
   fetchCaseDetail,
   fetchVarieties,
   fmtInr,
+  issueAdvance,
   rejectCase,
   replyToCase,
   resolveCase,
@@ -87,6 +89,7 @@ export default function CaseWorkbenchPage() {
   const [overrideNetKg, setOverrideNetKg] = useState("");
   const [overrideVariety, setOverrideVariety] = useState("");
   const [overrideMoisture, setOverrideMoisture] = useState("");
+  const [advanceAmount, setAdvanceAmount] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -95,15 +98,26 @@ export default function CaseWorkbenchPage() {
       const data = await fetchCaseDetail(caseId);
       setDetail(data);
       setError(null);
-      if (data.case.slip) {
+      if (data.case.resolved_overrides?.net_kg) {
+        setOverrideNetKg((prev) => prev || String(data.case.resolved_overrides?.net_kg ?? ""));
+      } else if (data.case.slip) {
         const s = data.case.slip;
         setOverrideNetKg((prev) =>
           prev || String(s.gross_kg && s.tare_kg ? s.gross_kg - s.tare_kg : s.net_kg ?? "")
         );
-        setOverrideMoisture((prev) => prev || (s.moisture_pct ?? ""));
       }
-      if (data.case.variety?.chosen_id) {
+      if (data.case.resolved_overrides?.moisture_pct) {
+        setOverrideMoisture((prev) => prev || (data.case.resolved_overrides?.moisture_pct ?? ""));
+      } else if (data.case.slip) {
+        setOverrideMoisture((prev) => prev || (data.case.slip?.moisture_pct ?? ""));
+      }
+      if (data.case.resolved_overrides?.variety_code) {
+        setOverrideVariety((prev) => prev || data.case.resolved_overrides?.variety_code || "");
+      } else if (data.case.variety?.chosen_id) {
         setOverrideVariety((prev) => prev || data.case.variety?.chosen_id || "");
+      }
+      if (data.case.voice?.advance_claimed) {
+        setAdvanceAmount((prev) => prev || data.case.voice?.advance_claimed || "");
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load case");
@@ -111,11 +125,46 @@ export default function CaseWorkbenchPage() {
   }, [caseId]);
 
   useEffect(() => {
-    load();
-    fetchVarieties().then(setVarieties).catch(() => {});
-    const timer = setInterval(load, 3000);
-    return () => clearInterval(timer);
-  }, [load]);
+    let active = true;
+    const poll = async () => {
+      try {
+        const data = await fetchCaseDetail(caseId);
+        if (!active) return;
+        setDetail(data);
+        setError(null);
+        if (data.case.resolved_overrides?.net_kg) {
+          setOverrideNetKg((prev) => prev || String(data.case.resolved_overrides?.net_kg ?? ""));
+        } else if (data.case.slip) {
+          const s = data.case.slip;
+          setOverrideNetKg((prev) =>
+            prev || String(s.gross_kg && s.tare_kg ? s.gross_kg - s.tare_kg : s.net_kg ?? "")
+          );
+        }
+        if (data.case.resolved_overrides?.moisture_pct) {
+          setOverrideMoisture((prev) => prev || (data.case.resolved_overrides?.moisture_pct ?? ""));
+        } else if (data.case.slip) {
+          setOverrideMoisture((prev) => prev || (data.case.slip?.moisture_pct ?? ""));
+        }
+        if (data.case.resolved_overrides?.variety_code) {
+          setOverrideVariety((prev) => prev || data.case.resolved_overrides?.variety_code || "");
+        } else if (data.case.variety?.chosen_id) {
+          setOverrideVariety((prev) => prev || data.case.variety?.chosen_id || "");
+        }
+        if (data.case.voice?.advance_claimed) {
+          setAdvanceAmount((prev) => prev || data.case.voice?.advance_claimed || "");
+        }
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : "Failed to load case");
+      }
+    };
+    void poll();
+    fetchVarieties().then((v) => active && setVarieties(v)).catch(() => {});
+    const timer = setInterval(() => void poll(), 3000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [caseId]);
 
   const handleApprove = async () => {
     setSubmitting(true);
@@ -176,10 +225,27 @@ export default function CaseWorkbenchPage() {
     }
   };
 
+  const handleIssueAdvance = async () => {
+    if (!advanceAmount.trim()) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      await issueAdvance(caseId, {
+        amount_inr: advanceAmount.trim(),
+        note: note || "Approved farmer advance request",
+      });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Issue advance failed");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   if (!detail) {
     return (
       <div className="space-y-4">
-        <Link href="/" className="text-xs font-medium text-amber-800 hover:underline">
+        <Link href="/console" className="text-xs font-medium text-amber-800 hover:underline">
           ← Back to Queue
         </Link>
         {error ? (
@@ -196,8 +262,9 @@ export default function CaseWorkbenchPage() {
   }
 
   const c = detail.case;
+  const isAdvanceRequest = c.status === "HELD" && c.decision?.message_kind === "ADVANCE_STATUS";
   const canDecide = c.status === "PENDING_APPROVAL";
-  const canResolve = c.status === "NEEDS_INFO" || c.status === "HELD";
+  const canResolve = (c.status === "NEEDS_INFO" || c.status === "HELD") && !isAdvanceRequest;
   const imgSrc = slipProxyUrl(c.slip_image_url);
 
   return (
@@ -205,7 +272,7 @@ export default function CaseWorkbenchPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Link
-            href="/"
+            href="/console"
             className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 hover:bg-zinc-50"
           >
             ← Queue
@@ -242,12 +309,20 @@ export default function CaseWorkbenchPage() {
         {/* LEFT COLUMN */}
         <div className="space-y-5 lg:col-span-5">
           <section className="rounded-xl border border-[var(--border)] bg-white p-4 shadow-xs">
-            <h2 className="mb-3 text-sm font-semibold text-zinc-900">Weighbridge Slip (Kanta Parchi)</h2>
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-zinc-900">Weighbridge Slip (Kanta Parchi)</h2>
+              <span className="rounded bg-zinc-100 px-2 py-0.5 font-mono text-[10px] font-medium text-zinc-700">
+                RAW OCR (Immutable)
+              </span>
+            </div>
             {imgSrc ? (
-              <img
+              <Image
                 src={imgSrc}
                 alt={`Weighbridge slip for ${c.case_id}`}
-                className="w-full rounded-lg border border-zinc-200 object-contain"
+                width={800}
+                height={600}
+                unoptimized
+                className="h-auto w-full rounded-lg border border-zinc-200 object-contain"
               />
             ) : (
               <div className="flex h-44 items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-zinc-50 text-xs text-zinc-600">
@@ -286,6 +361,45 @@ export default function CaseWorkbenchPage() {
                   </dd>
                 </div>
               </dl>
+            )}
+
+            {c.resolved_overrides && (
+              <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50/60 p-3 text-xs">
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <span className="font-semibold text-amber-950">Verified Overrides</span>
+                  <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] text-amber-900">
+                    {c.resolved_overrides.source} · {c.resolved_overrides.resolved_by}
+                  </span>
+                </div>
+                <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-amber-950">
+                  {c.resolved_overrides.net_kg !== null && (
+                    <div>
+                      <dt className="opacity-75">Override Net Wt</dt>
+                      <dd className="font-mono font-semibold">{c.resolved_overrides.net_kg} kg</dd>
+                    </div>
+                  )}
+                  {(c.resolved_overrides.variety_code || c.resolved_overrides.commodity_text) && (
+                    <div>
+                      <dt className="opacity-75">Override Variety</dt>
+                      <dd className="font-mono font-semibold">
+                        {c.resolved_overrides.variety_code || c.resolved_overrides.commodity_text}
+                      </dd>
+                    </div>
+                  )}
+                  {c.resolved_overrides.moisture_pct !== null && (
+                    <div>
+                      <dt className="opacity-75">Override Moisture</dt>
+                      <dd className="font-mono font-semibold">{c.resolved_overrides.moisture_pct}%</dd>
+                    </div>
+                  )}
+                  {c.resolved_overrides.note && (
+                    <div className="col-span-2">
+                      <dt className="opacity-75">Audit Note</dt>
+                      <dd>{c.resolved_overrides.note}</dd>
+                    </div>
+                  )}
+                </dl>
+              </div>
             )}
           </section>
 
@@ -455,6 +569,32 @@ export default function CaseWorkbenchPage() {
                       </span>
                     </div>
                   </div>
+                  {(m.delivery_mode && m.delivery_mode !== "none") || m.template_name ? (
+                    <div className="mb-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+                      {m.delivery_mode && m.delivery_mode !== "none" && (
+                        <span
+                          className={`rounded border px-1.5 py-0.5 font-mono ${
+                            m.delivery_status === "blocked_unapproved" || m.delivery_status === "failed"
+                              ? "border-rose-200 bg-rose-50 text-rose-900"
+                              : "border-emerald-200 bg-emerald-50 text-emerald-900"
+                          }`}
+                        >
+                          WA {m.delivery_mode}: {m.delivery_status || "sent"}
+                        </span>
+                      )}
+                      {m.template_name && (
+                        <span className="rounded border border-zinc-200 bg-white px-1.5 py-0.5 font-mono text-zinc-700">
+                          {m.template_name} ({m.template_status || "APPROVED"})
+                        </span>
+                      )}
+                      {m.external_msg_id && (
+                        <span className="font-mono text-zinc-500">{m.external_msg_id}</span>
+                      )}
+                      {m.delivery_error && (
+                        <span className="text-rose-800">{m.delivery_error}</span>
+                      )}
+                    </div>
+                  ) : null}
                   <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-zinc-900">
                     {m.text}
                   </pre>
@@ -462,6 +602,66 @@ export default function CaseWorkbenchPage() {
               ))}
             </div>
           </section>
+
+          {/* Issue Farmer Advance Action on ADVANCE_STATUS cases */}
+          {isAdvanceRequest && (
+            <section className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 shadow-xs">
+              <div>
+                <h2 className="text-sm font-semibold text-zinc-900">Issue Farmer Advance</h2>
+                <p className="text-xs text-zinc-700">
+                  Approve a new ledger advance row for this farmer. Future wheat lots will automatically recover principal + 1.5%/mo simple interest.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-zinc-700" htmlFor="adv-amt">
+                    Advance Principal (INR)
+                  </label>
+                  <input
+                    id="adv-amt"
+                    type="number"
+                    min="1"
+                    step="0.01"
+                    value={advanceAmount}
+                    onChange={(e) => setAdvanceAmount(e.target.value)}
+                    placeholder="e.g., 20000"
+                    className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 font-mono text-xs text-zinc-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-zinc-700" htmlFor="adv-note">
+                    Audit Note
+                  </label>
+                  <input
+                    id="adv-note"
+                    type="text"
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder="Optional disbursement note..."
+                    className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900"
+                  />
+                </div>
+                <div className="flex items-end gap-2">
+                  <button
+                    type="button"
+                    onClick={handleIssueAdvance}
+                    disabled={submitting || !advanceAmount.trim()}
+                    className="flex-1 cursor-pointer rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+                  >
+                    Issue Advance
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleReject}
+                    disabled={submitting}
+                    className="cursor-pointer rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-900 hover:bg-rose-100 disabled:opacity-50"
+                  >
+                    Decline
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
 
           {/* Farmer Reply & Munim Exception Resolution (eliminates NEEDS_INFO/HELD dead ends) */}
           {canResolve && (

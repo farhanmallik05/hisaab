@@ -29,13 +29,13 @@ Comparison against single-prompt `Qwen/Qwen3.8-27B-FP8` given full rate table, r
 | System | Net-Payable Exact Match (±₹1) | Silent Wrong Answers | Max Abs Error | Avg Latency |
 | --- | --- | --- | --- | --- |
 | Single-Prompt LLM (`Qwen/Qwen3.8-27B-FP8`) | `0/30` (0.0%) | `30/30` | ₹124909.34 | 1325 ms |
-| **Hisaab (SIE + Deterministic `Decimal`)** | `48/49` (98.0%) | `0/70` | ₹0.00 (on drafted) | 482 ms p50/call |
+| **Hisaab (SIE + Deterministic `Decimal`)** | `48/49` (98.0%) | `0/70` | ₹0.00 (on drafted) | 483 ms p50/call |
 
 ## SIE Latency & Credit Telemetry
 
-- **Warm uncached calls:** 623 (p50 = 482 ms, p95 = 1447 ms)
-- **Cached calls:** 18053 (p50 = 0 ms, p95 = 0 ms)
-- **Total SIE credits debited (cumulative log):** 3811 (~6.12 credits/call)
+- **Warm uncached calls:** 642 (p50 = 483 ms, p95 = 1497 ms)
+- **Cached calls:** 19092 (p50 = 0 ms, p95 = 0 ms)
+- **Total SIE credits debited (cumulative log):** 3851 (~6.00 credits/call)
 
 ## Confusion Matrix (`dense+rerank`)
 

@@ -94,6 +94,43 @@ export interface Message {
   number_check_ok: boolean;
   guard: GuardResult | null;
   state: "queued" | "sent" | "blocked";
+  external_msg_id?: string | null;
+  delivery_mode?: "simulated" | "live" | "none";
+  delivery_status?: "pending" | "sent" | "delivered" | "read" | "failed" | "blocked_unapproved";
+  template_name?: string | null;
+  template_status?: "APPROVED" | "PENDING" | "REJECTED" | "FREEFORM_WINDOW" | null;
+  delivery_error?: string | null;
+}
+
+export interface ManualOverride {
+  net_kg: number | null;
+  gross_kg: number | null;
+  tare_kg: number | null;
+  commodity_text: string | null;
+  variety_code: string | null;
+  moisture_pct: string | null;
+  farmer_id: string | null;
+  note: string;
+  resolved_by: string;
+  source: "farmer_reply" | "munim_override";
+  resolved_at: string;
+}
+
+export interface WhatsAppTemplateInfo {
+  kind: string;
+  template_name: string;
+  category: string;
+  approval_status: "APPROVED" | "PENDING" | "REJECTED";
+  reason: string;
+  updated_at: string;
+}
+
+export interface IssueAdvanceResponse {
+  advance_id: string;
+  farmer_id: string;
+  amount_inr: string;
+  date: string;
+  case: CaseOutput;
 }
 
 export interface ApprovalRecord {
@@ -112,6 +149,7 @@ export interface CaseOutput {
   slip_image_url: string | null;
   voice: VoiceFacts | null;
   slip: SlipFields | null;
+  resolved_overrides: ManualOverride | null;
   farmer: Match | null;
   variety: Match | null;
   checks: Check[];
@@ -251,6 +289,62 @@ export async function replyToCase(caseId: string, text: string): Promise<CaseOut
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.detail || `Reply failed (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function issueAdvance(
+  caseId: string,
+  payload: { amount_inr: string; note?: string }
+): Promise<IssueAdvanceResponse> {
+  const res = await fetch(`${BFF_BASE}/cases/${encodeURIComponent(caseId)}/issue-advance`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ decided_by: "munim-console", ...payload }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || `Issue advance failed (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function fetchWaTemplates(): Promise<WhatsAppTemplateInfo[]> {
+  const res = await fetch(`${BFF_BASE}/whatsapp/templates`, { cache: "no-store" });
+  if (!res.ok) return [];
+  return res.json();
+}
+
+export async function updateWaTemplateStatus(
+  kind: string,
+  approval_status: "APPROVED" | "PENDING" | "REJECTED",
+  reason = ""
+): Promise<WhatsAppTemplateInfo> {
+  const res = await fetch(`${BFF_BASE}/whatsapp/templates/${encodeURIComponent(kind)}/status`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ approval_status, reason }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || `Template update failed (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function simulateWhatsApp(payload: {
+  from_phone: string;
+  text?: string;
+  fixture_id?: string;
+}): Promise<{ processed: Array<{ case_id: string; status: string; message_id: string }> }> {
+  const res = await fetch(`${BFF_BASE}/whatsapp/simulate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || `WhatsApp simulate failed (${res.status})`);
   }
   return res.json();
 }

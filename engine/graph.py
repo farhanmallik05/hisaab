@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Any, TypedDict
 
@@ -10,6 +10,7 @@ from langgraph.graph import END, StateGraph
 from engine.decide import (
     build_farmer_name,
     build_variety_names,
+    effective_slip,
     get_settle_date,
     handle_advance_request,
     handle_explain,
@@ -27,6 +28,7 @@ from engine.schemas import (
     CaseOutput,
     Check,
     Decision,
+    ManualOverride,
     Match,
     Message,
     Settlement,
@@ -55,6 +57,7 @@ class GraphState(TypedDict, total=False):
     rate_sheet: RateSheet | None
     voice: VoiceFacts
     slip: SlipFields | None
+    resolved_overrides: ManualOverride | None
     checks: list[Check]
     farmer: Match
     variety: Match
@@ -122,9 +125,9 @@ def _perceive_node(state: GraphState) -> GraphState:
 
 def _match_node(state: GraphState) -> GraphState:
     voice = state["voice"]
-    slip = state.get("slip")
+    eff_slip = effective_slip(state.get("slip"), state.get("resolved_overrides"))
     farmer = match_farmer(state["sender_phone"], voice.farmer_mention)
-    variety = match_variety(slip.commodity_text if slip else None, voice.variety_mention)
+    variety = match_variety(eff_slip.commodity_text if eff_slip else None, voice.variety_mention)
 
     events = list(state.get("events", []))
     events.append(
@@ -143,9 +146,17 @@ def _match_node(state: GraphState) -> GraphState:
 
 
 def _pre_check_node(state: GraphState) -> GraphState:
+    eff_slip = effective_slip(
+        state.get("slip"),
+        state.get("resolved_overrides"),
+        adjust_gross_for_override=bool(
+            state.get("resolved_overrides") and state["resolved_overrides"].source == "munim_override"
+        ),
+        arithmetic_tol_kg=state["rules"].slip_arithmetic_kg,
+    )
     route, decision, checks, msg_params = pre_check(
         voice=state["voice"],
-        slip=state.get("slip"),
+        slip=eff_slip,
         checks=state.get("checks", []),
         farmer=state["farmer"],
         variety=state["variety"],
@@ -176,11 +187,11 @@ def _pre_check_node(state: GraphState) -> GraphState:
 
 
 def _compute_node(state: GraphState) -> GraphState:
-    slip = state["slip"]
+    eff_slip = effective_slip(state.get("slip"), state.get("resolved_overrides"))
     farmer = state["farmer"]
     variety = state["variety"]
     rate_sheet = state["rate_sheet"]
-    assert slip is not None and farmer.chosen_id and variety.chosen_id and rate_sheet is not None
+    assert eff_slip is not None and farmer.chosen_id and variety.chosen_id and rate_sheet is not None
 
     rate_row = rate_sheet.rows[variety.chosen_id]
     store = state.get("store")
@@ -192,8 +203,8 @@ def _compute_node(state: GraphState) -> GraphState:
     settlement = compute_settlement(
         rate_row_id=rate_row.code,
         rate_per_qtl=rate_row.rate_per_qtl,
-        net_kg=slip.net_kg or 0,
-        moisture_pct=slip.moisture_pct or Decimal("0"),
+        net_kg=eff_slip.net_kg or 0,
+        moisture_pct=eff_slip.moisture_pct or Decimal("0"),
         settle_date=state["settle_date"],
         open_advances=advances,
         rules=state["rules"],
@@ -212,16 +223,15 @@ def _compute_node(state: GraphState) -> GraphState:
 
 def _post_decide_node(state: GraphState) -> GraphState:
     settlement = state["settlement"]
-    slip = state["slip"]
-    farmer = state["farmer"]
-    assert settlement is not None and slip is not None
+    eff_slip = effective_slip(state.get("slip"), state.get("resolved_overrides"))
+    assert settlement is not None and eff_slip is not None
     decision = post_decide(settlement)
     status = Status.HELD if decision.action == "HOLD" else Status.PENDING_APPROVAL
 
     v_en, v_hi = build_variety_names(settlement.rate_row_id)
     msg_params: dict[str, Any] = {
-        "slip_no": slip.slip_no or state["case_id"],
-        "slip_date": slip.date.isoformat() if slip.date else state["settle_date"].isoformat(),
+        "slip_no": eff_slip.slip_no or state["case_id"],
+        "slip_date": eff_slip.date.isoformat() if eff_slip.date else state["settle_date"].isoformat(),
         "variety_en": v_en,
         "variety_hi": v_hi,
         "net_qtl": settlement.net_qtl,
@@ -304,11 +314,13 @@ def _compose_node(state: GraphState) -> GraphState:
     elif kind == "STATUS_PENDING" and settlement is not None:
         allowed = {settlement.net_payable}
         required = {settlement.net_payable}
-    elif kind == "HOLD_MOISTURE" and state.get("slip") and state["slip"].moisture_pct is not None:
-        moist = state["slip"].moisture_pct
-        cut_max = state["rules"].moisture_cut_max_pct
-        allowed = {moist, cut_max}
-        required = {moist}
+    elif kind == "HOLD_MOISTURE":
+        eff_slip = effective_slip(state.get("slip"), state.get("resolved_overrides"))
+        if eff_slip and eff_slip.moisture_pct is not None:
+            moist = eff_slip.moisture_pct
+            cut_max = state["rules"].moisture_cut_max_pct
+            allowed = {moist, cut_max}
+            required = {moist}
     elif kind == "ASK_WEIGHT":
         c_net = Decimal(str(params.get("computed_net_kg", 0)))
         o_net = Decimal(str(params.get("ocr_net_kg", 0)))
@@ -474,6 +486,7 @@ def _finalize_updated_case(
         slip_image_url=slip_image_url,
         voice=final_state["voice"],
         slip=final_state.get("slip"),
+        resolved_overrides=final_state.get("resolved_overrides"),
         farmer=final_state["farmer"],
         variety=final_state["variety"],
         checks=final_state.get("checks", []),
@@ -527,36 +540,58 @@ def reply_to_case(
     if reply_text:
         voice.transcript = f"{voice.transcript} | Reply: {reply_text}".strip(" |")
 
-    slip = existing.slip.model_copy(deep=True) if existing.slip else None
+    raw_slip = existing.slip.model_copy(deep=True) if existing.slip else None
     checks = list(existing.checks)
     img_url = slip_image_url or existing.slip_image_url
 
     if slip_bytes:
         md = ocr_image(slip_bytes, fmt=slip_ext or "jpeg")
-        slip = parse_slip_markdown(md)
-        checks = validate_slip(slip, arithmetic_tol_kg=rules.slip_arithmetic_kg)
+        raw_slip = parse_slip_markdown(md)
+        checks = validate_slip(raw_slip, arithmetic_tol_kg=rules.slip_arithmetic_kg)
 
+    prev_ov = existing.resolved_overrides
+    ov_data: dict[str, Any] = {
+        "net_kg": prev_ov.net_kg if prev_ov else None,
+        "gross_kg": prev_ov.gross_kg if prev_ov else None,
+        "tare_kg": prev_ov.tare_kg if prev_ov else None,
+        "commodity_text": prev_ov.commodity_text if prev_ov else None,
+        "variety_code": prev_ov.variety_code if prev_ov else None,
+        "moisture_pct": prev_ov.moisture_pct if prev_ov else None,
+        "farmer_id": prev_ov.farmer_id if prev_ov else None,
+        "note": f"Farmer reply ({reply_text})" if reply_text else (prev_ov.note if prev_ov else ""),
+        "resolved_by": existing.sender_phone,
+        "source": "farmer_reply",
+        "resolved_at": datetime.now(timezone.utc),
+    }
+
+    override_changed = False
     kind = existing.decision.message_kind if existing.decision else ""
-    if kind == "ASK_WEIGHT" and slip is not None and reply_text:
+    if kind == "ASK_WEIGHT" and raw_slip is not None and reply_text:
         val_kg = _extract_first_int(reply_text)
         if val_kg is not None:
-            slip.net_kg = val_kg
-            checks = validate_slip(slip, arithmetic_tol_kg=rules.slip_arithmetic_kg)
+            ov_data["net_kg"] = val_kg
+            override_changed = True
     elif kind == "ASK_VARIETY" and reply_text:
-        if slip is not None:
-            slip.commodity_text = reply_text
+        ov_data["commodity_text"] = reply_text
         voice.variety_mention = reply_text
+        override_changed = True
     elif kind == "ASK_IDENTITY" and reply_text:
         voice.farmer_mention = reply_text
-    elif kind == "ASK_SLIP_MISMATCH" and slip is not None and reply_text:
+    elif kind == "ASK_SLIP_MISMATCH" and raw_slip is not None and reply_text:
         if "slip" in reply_text.lower() or "पर्ची" in reply_text:
-            voice.qty_qtl_claimed = to_decimal(slip.net_kg or 0) / rules.quintal_kg
+            base_kg = ov_data["net_kg"] if ov_data["net_kg"] is not None else (raw_slip.net_kg or 0)
+            voice.qty_qtl_claimed = to_decimal(base_kg) / rules.quintal_kg
         else:
             val_kg = _extract_first_int(reply_text)
             if val_kg is not None:
-                slip.net_kg = val_kg
+                ov_data["net_kg"] = val_kg
                 voice.qty_qtl_claimed = to_decimal(val_kg) / rules.quintal_kg
-                checks = validate_slip(slip, arithmetic_tol_kg=rules.slip_arithmetic_kg)
+                override_changed = True
+
+    merged_overrides = ManualOverride(**ov_data) if (override_changed or prev_ov is not None) else None
+    eff_slip = effective_slip(raw_slip, merged_overrides)
+    if eff_slip is not None and (override_changed or slip_bytes is not None):
+        checks = validate_slip(eff_slip, arithmetic_tol_kg=rules.slip_arithmetic_kg)
 
     final_state: GraphState = _POST_PERCEIVE_GRAPH.invoke(
         {
@@ -568,7 +603,8 @@ def reply_to_case(
             "store": store,
             "rate_sheet": rate_sheet,
             "voice": voice,
-            "slip": slip,
+            "slip": raw_slip,
+            "resolved_overrides": merged_overrides,
             "checks": checks,
             "events": [],
         }
@@ -596,7 +632,7 @@ def resolve_case(
     farmer_id: str | None = None,
     received_at: str | None = None,
 ) -> CaseOutput:
-    """Munim manual resolution for NEEDS_INFO or HELD cases; recomputes via deterministic rules."""
+    """Munim manual resolution for NEEDS_INFO or HELD cases; preserves immutable raw OCR SlipFields."""
     existing = store.get_case(case_id)
     if existing is None:
         raise NotFoundError(case_id)
@@ -614,57 +650,85 @@ def resolve_case(
     )
     voice.intent = "submit_lot"
 
-    slip = existing.slip.model_copy(deep=True) if existing.slip else SlipFields(date=settle_date)
+    # Keep existing raw OCR slip completely immutable!
+    raw_slip = existing.slip.model_copy(deep=True) if existing.slip else None
+    prev_ov = existing.resolved_overrides
+    merged_overrides = ManualOverride(
+        net_kg=net_kg if net_kg is not None else (prev_ov.net_kg if prev_ov else None),
+        gross_kg=prev_ov.gross_kg if prev_ov else None,
+        tare_kg=prev_ov.tare_kg if prev_ov else None,
+        commodity_text=prev_ov.commodity_text if prev_ov else None,
+        variety_code=variety_code if variety_code is not None else (prev_ov.variety_code if prev_ov else None),
+        moisture_pct=moisture_pct if moisture_pct is not None else (prev_ov.moisture_pct if prev_ov else None),
+        farmer_id=farmer_id if farmer_id is not None else (prev_ov.farmer_id if prev_ov else None),
+        note=note,
+        resolved_by=decided_by,
+        source="munim_override",
+        resolved_at=datetime.now(timezone.utc),
+    )
+
     if net_kg is not None:
-        slip.net_kg = net_kg
-        if slip.gross_kg is not None and slip.tare_kg is not None:
-            # Align arithmetic check with munim-verified net_kg when gross-tare was smudged
-            if abs((slip.gross_kg - slip.tare_kg) - net_kg) > rules.slip_arithmetic_kg:
-                slip.gross_kg = slip.tare_kg + net_kg
         voice.qty_qtl_claimed = to_decimal(net_kg) / rules.quintal_kg
-    if moisture_pct is not None:
-        slip.moisture_pct = moisture_pct
     if variety_code is not None:
-        slip.commodity_text = variety_code
         voice.variety_mention = variety_code
 
-    checks = validate_slip(slip, arithmetic_tol_kg=rules.slip_arithmetic_kg)
+    eff_slip = effective_slip(
+        raw_slip,
+        merged_overrides,
+        adjust_gross_for_override=True,
+        arithmetic_tol_kg=rules.slip_arithmetic_kg,
+    )
+    if eff_slip is not None and eff_slip.date is None:
+        eff_slip.date = settle_date
+    checks = validate_slip(eff_slip or SlipFields(date=settle_date), arithmetic_tol_kg=rules.slip_arithmetic_kg)
+    checks.append(
+        Check(
+            id="CHK_MUNIM_OVERRIDE",
+            ok=True,
+            detail=(
+                f"Override by {decided_by}: net_kg={merged_overrides.net_kg}, "
+                f"variety={merged_overrides.variety_code}, moisture={merged_overrides.moisture_pct}"
+            ),
+        )
+    )
 
     farmer = existing.farmer
-    if farmer_id is not None:
+    eff_farmer_id = merged_overrides.farmer_id
+    if eff_farmer_id is not None:
         f_docs, f_labels = build_farmer_docs()
-        if farmer_id not in f_docs:
-            raise ValueError(f"Unknown farmer_id: {farmer_id}")
+        if eff_farmer_id not in f_docs:
+            raise ValueError(f"Unknown farmer_id: {eff_farmer_id}")
         farmer = Match(
             kind="farmer",
-            chosen_id=farmer_id,
+            chosen_id=eff_farmer_id,
             confidence=1.0,
             method="phone",
             outcome="accepted",
-            candidates=[Candidate(id=farmer_id, label=f_labels[farmer_id], dense=1.0, rerank=1.0)],
+            candidates=[Candidate(id=eff_farmer_id, label=f_labels[eff_farmer_id], dense=1.0, rerank=1.0)],
         )
     elif farmer is None or farmer.outcome != "accepted":
         farmer = match_farmer(existing.sender_phone, voice.farmer_mention)
 
     variety = existing.variety
-    if variety_code is not None:
+    eff_variety_code = merged_overrides.variety_code
+    if eff_variety_code is not None:
         v_docs, v_labels = build_variety_docs()
-        if variety_code not in v_docs:
-            raise ValueError(f"Unknown variety_code: {variety_code}")
+        if eff_variety_code not in v_docs:
+            raise ValueError(f"Unknown variety_code: {eff_variety_code}")
         variety = Match(
             kind="variety",
-            chosen_id=variety_code,
+            chosen_id=eff_variety_code,
             confidence=1.0,
             method="dense+rerank",
             outcome="accepted",
-            candidates=[Candidate(id=variety_code, label=v_labels[variety_code], dense=1.0, rerank=1.0)],
+            candidates=[Candidate(id=eff_variety_code, label=v_labels[eff_variety_code], dense=1.0, rerank=1.0)],
         )
     elif variety is None or variety.outcome != "accepted":
-        variety = match_variety(slip.commodity_text, voice.variety_mention)
+        variety = match_variety(eff_slip.commodity_text if eff_slip else None, voice.variety_mention)
 
     route, decision, checks, msg_params = pre_check(
         voice=voice,
-        slip=slip,
+        slip=eff_slip,
         checks=checks,
         farmer=farmer,
         variety=variety,
@@ -682,7 +746,8 @@ def resolve_case(
         "store": store,
         "rate_sheet": rate_sheet,
         "voice": voice,
-        "slip": slip,
+        "slip": raw_slip,
+        "resolved_overrides": merged_overrides,
         "checks": checks,
         "farmer": farmer,
         "variety": variety,
@@ -758,6 +823,7 @@ def process_case(
         slip_image_url=slip_image_url,
         voice=final_state["voice"],
         slip=final_state.get("slip"),
+        resolved_overrides=final_state.get("resolved_overrides"),
         farmer=final_state["farmer"],
         variety=final_state["variety"],
         checks=final_state.get("checks", []),

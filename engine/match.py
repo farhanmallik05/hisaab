@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import os
 import re
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -27,6 +29,25 @@ class FarmerRow:
 
 _FARMERS_CACHE: tuple[float, list[FarmerRow]] | None = None
 _ALIASES_CACHE: tuple[float, dict[str, dict[str, Any]]] | None = None
+_NORM_DOC_VEC_CACHE: dict[tuple[str, str], np.ndarray] = {}
+_VEC_CACHE_LOCK = threading.Lock()
+
+
+def _cached_normalized_doc_vecs(doc_texts: list[str]) -> np.ndarray:
+    cdir = str(Path(os.getenv("SIE_CACHE_DIR", ".cache/sie")).resolve())
+    digest = hashlib.sha256(json.dumps(doc_texts, ensure_ascii=False).encode("utf-8")).hexdigest()
+    key = (cdir, digest)
+    with _VEC_CACHE_LOCK:
+        cached = _NORM_DOC_VEC_CACHE.get(key)
+    if cached is not None:
+        return cached
+    doc_vecs = embed(doc_texts, is_query=False)
+    norm = doc_vecs / (np.linalg.norm(doc_vecs, axis=1, keepdims=True) + 1e-12)
+    with _VEC_CACHE_LOCK:
+        if len(_NORM_DOC_VEC_CACHE) > 32:
+            _NORM_DOC_VEC_CACHE.clear()
+        _NORM_DOC_VEC_CACHE[key] = norm
+    return norm
 
 
 def load_farmers(path: Path = Path("data/ledger/farmers.csv")) -> list[FarmerRow]:
@@ -86,11 +107,10 @@ def build_farmer_docs() -> tuple[dict[str, str], dict[str, str]]:
     return docs, labels
 
 
-def _cosine_1_to_n(query_vec: np.ndarray, doc_vecs: np.ndarray) -> np.ndarray:
+def _cosine_1_to_n(query_vec: np.ndarray, norm_doc_vecs: np.ndarray) -> np.ndarray:
     q = query_vec[0]
     q_norm = q / (np.linalg.norm(q) + 1e-12)
-    d_norm = doc_vecs / (np.linalg.norm(doc_vecs, axis=1, keepdims=True) + 1e-12)
-    return d_norm @ q_norm
+    return norm_doc_vecs @ q_norm
 
 
 def _score_query(
@@ -113,9 +133,9 @@ def _score_query(
 
     doc_ids = list(docs.keys())
     doc_texts = [docs[k] for k in doc_ids]
-    doc_vecs = embed(doc_texts, is_query=False)
+    norm_doc_vecs = _cached_normalized_doc_vecs(doc_texts)
     query_vec = embed([query.strip()], is_query=True)
-    sims = _cosine_1_to_n(query_vec, doc_vecs)
+    sims = _cosine_1_to_n(query_vec, norm_doc_vecs)
 
     top_idx = np.argsort(-sims)[:5]
     top5: list[Candidate] = [

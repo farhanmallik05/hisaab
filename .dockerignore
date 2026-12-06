@@ -1,0 +1,15 @@
+.venv
+.git
+.env
+.env.*
+__pycache__
+*.pyc
+.pytest_cache
+console/node_modules
+console/.next
+data/hisaab.db*
+data/uploads/CASE-*
+eval/results/*.db
+logs
+tmp
+*.log

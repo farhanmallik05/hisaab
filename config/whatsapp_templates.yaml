@@ -1,0 +1,79 @@
+SETTLEMENT:
+  template_name: hisaab_settlement_draft_v1
+  category: UTILITY
+  approval_status: APPROVED
+
+EXPLAIN:
+  template_name: hisaab_settlement_explain_v1
+  category: UTILITY
+  approval_status: APPROVED
+
+PAID:
+  template_name: hisaab_payout_confirmed_v1
+  category: UTILITY
+  approval_status: APPROVED
+
+STATUS_PENDING:
+  template_name: hisaab_status_pending_v1
+  category: UTILITY
+  approval_status: APPROVED
+
+ASK_SLIP:
+  template_name: hisaab_ask_slip_v1
+  category: UTILITY
+  approval_status: APPROVED
+
+ASK_SLIP_FIELD:
+  template_name: hisaab_ask_slip_field_v1
+  category: UTILITY
+  approval_status: APPROVED
+
+ASK_WEIGHT:
+  template_name: hisaab_ask_weight_v1
+  category: UTILITY
+  approval_status: APPROVED
+
+ASK_IDENTITY:
+  template_name: hisaab_ask_identity_v1
+  category: UTILITY
+  approval_status: APPROVED
+
+ASK_VARIETY:
+  template_name: hisaab_ask_variety_v1
+  category: UTILITY
+  approval_status: APPROVED
+
+ASK_SLIP_MISMATCH:
+  template_name: hisaab_ask_mismatch_v1
+  category: UTILITY
+  approval_status: APPROVED
+
+ASK_LOT:
+  template_name: hisaab_ask_lot_v1
+  category: UTILITY
+  approval_status: APPROVED
+
+HOLD_NO_RATE:
+  template_name: hisaab_hold_no_rate_v1
+  category: UTILITY
+  approval_status: APPROVED
+
+HOLD_MOISTURE:
+  template_name: hisaab_hold_moisture_v1
+  category: UTILITY
+  approval_status: APPROVED
+
+HOLD_CARRY_FORWARD:
+  template_name: hisaab_hold_carry_forward_v1
+  category: UTILITY
+  approval_status: APPROVED
+
+ADVANCE_STATUS:
+  template_name: hisaab_advance_status_v1
+  category: UTILITY
+  approval_status: APPROVED
+
+ADVANCE_ISSUED:
+  template_name: hisaab_advance_issued_v1
+  category: UTILITY
+  approval_status: APPROVED

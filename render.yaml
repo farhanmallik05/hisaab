@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: hisaab-mandi-agent
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/hisaab/health?deep=1
+    envVars:
+      - key: DEMO_MODE
+        value: "1"
+      - key: SIE_CACHE_ONLY
+        value: "1"
+      - key: DB_PATH
+        value: /tmp/hisaab.db
+      - key: UPLOADS_DIR
+        value: /tmp/uploads
+      - key: MUNIM_API_TOKEN
+        generateValue: true
+      - key: WHATSAPP_MODE
+        value: simulated
+      - key: WHATSAPP_VERIFY_TOKEN
+        generateValue: true

@@ -54,3 +54,6 @@ MUNIM_FLAG: |
 
 ADVANCE_STATUS: |
   {farmer_name} जी, आपके खाते में वर्तमान में ₹{open_principal_inr} की खुली पेशगी दर्ज है। नई पेशगी ({requested_inr}) मुनीम जी की मंज़ूरी के लिए कतार में रखी गई है।
+
+ADVANCE_ISSUED: |
+  {farmer_name} जी, आपकी नई पेशगी {advance_id} राशि ₹{amount_inr} स्वीकृत होकर जारी कर दी गई है (लेनदेन: {tx_id})। अब आपके खाते में कुल खुली पेशगी ₹{open_total_inr} है।

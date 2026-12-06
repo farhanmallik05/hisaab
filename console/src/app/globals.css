@@ -8,13 +8,32 @@
   --border: #e4e0d8;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  background: var(--bg);
-  color: var(--ink);
   font-family: var(--font-sans), var(--font-devanagari), system-ui, sans-serif;
 }
 
 .font-mono-num {
-  font-family: var(--font-mono), ui-monospace, monospace;
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
+}
+
+.font-hindi {
+  font-family: var(--font-devanagari), var(--font-sans), sans-serif;
+}
+
+/* Thermal paper serrated receipt tear bottom border */
+.thermal-serrated {
+  background-image: radial-gradient(circle at 8px 100%, transparent 5px, #f6f2e8 5.5px);
+  background-size: 16px 10px;
+  background-repeat: repeat-x;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }

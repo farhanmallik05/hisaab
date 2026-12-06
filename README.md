@@ -16,8 +16,9 @@ Hisaab is a WhatsApp-native multimodal intake, verification, and dispute-resolut
 - **Zero LLM Math:** All currency, weight, moisture cut (DFPD RMS 2025-26: <=12% accepted, 12–14% full-value cut, >14% `Q_MOISTURE_REJECT`), fee, and simple-interest advance calculations run in deterministic `decimal.Decimal` (`ROUND_HALF_UP`) in [engine/rules.py](engine/rules.py).
 - **Zero LLM Rewriting on Money Messages:** `SETTLEMENT`, `EXPLAIN`, and `PAID` messages render strictly from bilingual templates ([config/messages_hi.yaml](config/messages_hi.yaml), [config/messages_en.yaml](config/messages_en.yaml)), verified by signed + Hindi-word `number_check` ([engine/messages.py](engine/messages.py)) and `Qwen/Qwen3Guard-Gen-4B` ([engine/guard.py](engine/guard.py)).
 - **7 SIE Specialist Models ([engine/sie.py](engine/sie.py)):** `openai/whisper-large-v3-turbo`, `zai-org/GLM-OCR`, `docling`, `urchade/gliner_multi-v2.1`, `BAAI/bge-m3`, `tencent/R3-rerank-0.6b` *(used on SIE Serverless where `bge-reranker-v2-m3` is unavailable)*, and `Qwen/Qwen3Guard-Gen-4B`, wrapped with lazy initialization, SHA-256 atomic disk caching, and retry handling.
-- **Acyclic Graph (`pre_check -> compute -> post_decide`):** Runs parallel perception in `ThreadPoolExecutor`, routes unclear/ambiguous cases to `ASK`, holds broken rules (`>14.0%` moisture or negative net carry-forward) as `HELD`, handles multi-lot `EXPLAIN` recomputation + `ADVANCE_STATUS`, resolves `NEEDS_INFO` via `/reply` or munim `/resolve`, atomically recovers SQLite advances on `PENDING_APPROVAL -> PAID`, and exports Tally/Marg CSVs via `/cases/{id}/export.csv`.
-- **Security & BFF Auth:** Next.js App Router proxies all munim requests through `/api/hisaab/[...path]` server-side (no Bearer token in browser JS); `POST /cases` enforces 10 MB upload limits, rate limiting, and optional `INTAKE_HMAC_SECRET` webhook signatures.
+- **Acyclic Graph (`pre_check -> compute -> post_decide`):** Runs parallel perception in `ThreadPoolExecutor`, routes unclear/ambiguous cases to `ASK`, holds broken rules (`>14.0%` moisture or negative net carry-forward) as `HELD`, handles multi-lot `EXPLAIN` recomputation + `ADVANCE_STATUS` (with `"Issue Advance"` via `POST /cases/{id}/issue-advance`), resolves `NEEDS_INFO` via `/reply` or immutable `resolved_overrides` (`/resolve`), atomically recovers SQLite advances on `PENDING_APPROVAL -> PAID`, and exports Tally/Marg CSVs via `/cases/{id}/export.csv`.
+- **WhatsApp Cloud Webhook & Outbox Guard:** Supports live Meta Cloud webhook verification/ingestion (`GET/POST /webhooks/whatsapp`) + `WHATSAPP_APP_SECRET` HMAC validation alongside an in-console simulated webhook drawer (`/whatsapp/simulate`, `/whatsapp/templates`) that queues outbox messages cleanly when templates aren't approved yet.
+- **Security & BFF Auth:** Next.js App Router proxies all munim requests through `/api/hisaab/[...path]` server-side with route allowlisting (no Bearer token in browser JS); `POST /cases` enforces 10 MB upload limits, rate limiting, and optional `INTAKE_HMAC_SECRET` webhook signatures.
 
 ## Closest Existing Products
 
@@ -70,7 +71,7 @@ uv pip install --python .venv\Scripts\python.exe -e ".[dev]"
 $env:SIE_CACHE_ONLY = "1"; .venv\Scripts\pytest.exe -v
 ```
 
-### 2. Start Backend API & 2-Screen Munim Console
+### 2. Start Backend API, Interactive Landing Demo (`/`) & Munim Console (`/console`)
 
 ```bash
 # Copy env template (set SIE_CACHE_ONLY=1 for offline cached C1-C5 demo, or add US-region SIE_API_KEY for live SIE)
@@ -79,7 +80,7 @@ cp .env.example .env
 # Terminal 1: FastAPI backend (http://localhost:8000)
 uvicorn api.main:app --host 127.0.0.1 --port 8000
 
-# Terminal 2: Next.js Approval Console (http://localhost:3000)
+# Terminal 2: Next.js app (http://localhost:3000/ landing & sandbox, http://localhost:3000/console munim queue)
 cd console && npm install && npm run dev
 ```
 
@@ -93,3 +94,9 @@ python -m eval.run_eval --split test --live-guard
 python -m eval.baseline_llm
 python -m eval.report
 ```
+
+### 4. Host & Submission
+
+- **1-Click Render Blueprint (Free Docker Web Service):** Uses [render.yaml](render.yaml) + root [Dockerfile](Dockerfile) to launch both FastAPI (`:8000`) and Next.js (`/` + `/console`) inside a single container (`SIE_CACHE_ONLY=1`, `DEMO_MODE=1`, `/api/hisaab/health?deep=1`).
+- **Docker Compose (2-Service Local/VM):** Run `docker compose up --build` ([docker-compose.yml](docker-compose.yml), [Dockerfile.api](Dockerfile.api), [console/Dockerfile](console/Dockerfile)).
+- **Hackathon Submission Fields & Shot List:** See [docs/SUBMISSION.md](docs/SUBMISSION.md) and [docs/PROGRESS_REPORT.md](docs/PROGRESS_REPORT.md).

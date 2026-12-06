@@ -12,8 +12,23 @@ services:
       MUNIM_API_TOKEN: ${MUNIM_API_TOKEN:-dev-munim-secret}
       DB_PATH: /data/hisaab.db
       UPLOADS_DIR: /data/uploads
+      RATE_LIMIT_RPM: ${RATE_LIMIT_RPM:-120}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
+      WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      WHATSAPP_TEMPLATE_APPROVED: ${WHATSAPP_TEMPLATE_APPROVED:-0}
+      WHATSAPP_TEMPLATE_NAME: ${WHATSAPP_TEMPLATE_NAME:-hisaab_case_update}
+      WHATSAPP_TEMPLATE_LANG: ${WHATSAPP_TEMPLATE_LANG:-hi}
     volumes:
       - hisaab_data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health?deep=1', timeout=5)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   console:
     build:
@@ -25,7 +40,8 @@ services:
       API_URL: http://api:8000
       MUNIM_API_TOKEN: ${MUNIM_API_TOKEN:-dev-munim-secret}
     depends_on:
-      - api
+      api:
+        condition: service_healthy
 
 volumes:
   hisaab_data:

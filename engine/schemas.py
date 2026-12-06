@@ -103,6 +103,26 @@ class Message(BaseModel):
     number_check_ok: bool
     guard: GuardResult | None = None
     state: Literal["queued", "sent", "blocked"]
+    external_msg_id: str | None = None
+    delivery_mode: Literal["simulated", "live", "none"] = "none"
+    delivery_status: Literal["pending", "sent", "delivered", "read", "failed", "blocked_unapproved"] = "pending"
+    template_name: str | None = None
+    template_status: Literal["APPROVED", "PENDING", "REJECTED", "FREEFORM_WINDOW"] | None = None
+    delivery_error: str | None = None
+
+
+class ManualOverride(BaseModel):
+    net_kg: int | None = None
+    gross_kg: int | None = None
+    tare_kg: int | None = None
+    commodity_text: str | None = None
+    variety_code: str | None = None
+    moisture_pct: Decimal | None = None
+    farmer_id: str | None = None
+    note: str = ""
+    resolved_by: str
+    source: Literal["farmer_reply", "munim_override"] = "munim_override"
+    resolved_at: datetime
 
 
 class ApprovalRecord(BaseModel):
@@ -121,6 +141,7 @@ class CaseOutput(BaseModel):
     slip_image_url: str | None = None
     voice: VoiceFacts | None = None
     slip: SlipFields | None = None
+    resolved_overrides: ManualOverride | None = None
     farmer: Match | None = None
     variety: Match | None = None
     checks: list[Check] = Field(default_factory=list)

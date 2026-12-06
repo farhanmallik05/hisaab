@@ -475,7 +475,9 @@ def test_reply_and_munim_resolve_close_needs_info_loop(isolated_env: TestClient,
     assert rep.status_code == 200, rep.text
     resolved = rep.json()
     assert resolved["status"] == "PENDING_APPROVAL"
-    assert resolved["slip"]["net_kg"] == 4180
+    # Raw OCR slip stays immutable while resolved_overrides carries the verified weight
+    assert resolved["slip"]["net_kg"] == 4120
+    assert resolved["resolved_overrides"]["net_kg"] == 4180
     assert Decimal(resolved["settlement"]["net_payable"]) > Decimal("0")
 
     # Also test munim manual resolve endpoint on C3

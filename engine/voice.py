@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import re
+import threading
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Literal
@@ -25,6 +28,25 @@ _HINGLISH_MARKERS = {
 
 _INTENTS_CACHE: dict[str, list[str]] | None = None
 _THRESHOLDS_CACHE: dict[str, Any] | None = None
+_PROTO_VEC_CACHE: dict[tuple[str, str], np.ndarray] = {}
+_PROTO_CACHE_LOCK = threading.Lock()
+
+
+def _cached_proto_vecs(proto_texts: list[str]) -> np.ndarray:
+    cdir = str(Path(os.getenv("SIE_CACHE_DIR", ".cache/sie")).resolve())
+    digest = hashlib.sha256(json.dumps(proto_texts, ensure_ascii=False).encode("utf-8")).hexdigest()
+    key = (cdir, digest)
+    with _PROTO_CACHE_LOCK:
+        cached = _PROTO_VEC_CACHE.get(key)
+    if cached is not None:
+        return cached
+    vecs = embed(proto_texts, is_query=False)
+    norm = vecs / (np.linalg.norm(vecs, axis=1, keepdims=True) + 1e-12)
+    with _PROTO_CACHE_LOCK:
+        if len(_PROTO_VEC_CACHE) > 16:
+            _PROTO_VEC_CACHE.clear()
+        _PROTO_VEC_CACHE[key] = norm
+    return norm
 
 _SLIP_MENTION_RE = re.compile(r"\b(KT[-/ ]?\d{4,6})\b", re.I)
 
@@ -73,9 +95,10 @@ def classify_intent(text: str) -> tuple[str, float]:
             proto_labels.append(label)
             proto_texts.append(ex)
 
-    proto_vecs = embed(proto_texts, is_query=False)
+    proto_norm = _cached_proto_vecs(proto_texts)
     query_vec = embed([text], is_query=True)
-    sims = _cosine_sim(query_vec, proto_vecs)[0]
+    q_norm = query_vec / (np.linalg.norm(query_vec, axis=-1, keepdims=True) + 1e-12)
+    sims = (q_norm @ proto_norm.T)[0]
 
     best_by_intent: dict[str, float] = {}
     for idx, label in enumerate(proto_labels):

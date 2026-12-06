@@ -8,13 +8,14 @@ from pathlib import Path
 from typing import Any
 
 from engine.match import load_aliases, load_farmers
-from engine.money import fmt_inr, to_decimal
+from engine.money import fmt_inr, r2, to_decimal
 from engine.rates import RateSheet
 from engine.rules import AdvanceRow, RulesConfig, compute_settlement, load_open_advances
 from engine.schemas import (
     CaseOutput,
     Check,
     Decision,
+    ManualOverride,
     Match,
     Message,
     Settlement,
@@ -24,6 +25,41 @@ from engine.schemas import (
 )
 from engine.messages import extract_settlement_number_sets, format_lines_block, render_message
 from engine.voice import extract_slip_no_mention
+
+
+def effective_slip(
+    slip: SlipFields | None,
+    overrides: ManualOverride | None,
+    *,
+    adjust_gross_for_override: bool = False,
+    arithmetic_tol_kg: int = 1,
+) -> SlipFields | None:
+    """Compute an ephemeral overlay of ManualOverride onto immutable OCR SlipFields."""
+    if slip is None and overrides is None:
+        return None
+    eff = slip.model_copy(deep=True) if slip is not None else SlipFields()
+    if overrides is None:
+        return eff
+    if overrides.gross_kg is not None:
+        eff.gross_kg = overrides.gross_kg
+    if overrides.tare_kg is not None:
+        eff.tare_kg = overrides.tare_kg
+    if overrides.net_kg is not None:
+        eff.net_kg = overrides.net_kg
+        if (
+            adjust_gross_for_override
+            and eff.gross_kg is not None
+            and eff.tare_kg is not None
+            and abs((eff.gross_kg - eff.tare_kg) - overrides.net_kg) > arithmetic_tol_kg
+        ):
+            eff.gross_kg = eff.tare_kg + overrides.net_kg
+    if overrides.variety_code is not None:
+        eff.commodity_text = overrides.variety_code
+    elif overrides.commodity_text is not None:
+        eff.commodity_text = overrides.commodity_text
+    if overrides.moisture_pct is not None:
+        eff.moisture_pct = overrides.moisture_pct
+    return eff
 
 
 def get_settle_date(received_at: str | None = None) -> date:
@@ -343,12 +379,14 @@ def handle_explain(
         advances = store.get_advances_by_ids(adv_ids) if hasattr(store, "get_advances_by_ids") else _load_advances_by_ids(adv_ids)
     else:
         advances = []
-    target_settle_date = target.slip.date or settle_date
+    eff_slip = effective_slip(target.slip, target.resolved_overrides) or target.slip
+    assert eff_slip is not None
+    target_settle_date = eff_slip.date or settle_date
     recomputed = compute_settlement(
         rate_row_id=stored_s.rate_row_id,
         rate_per_qtl=stored_s.rate_per_qtl,
-        net_kg=target.slip.net_kg or 0,
-        moisture_pct=target.slip.moisture_pct or Decimal("0"),
+        net_kg=eff_slip.net_kg or 0,
+        moisture_pct=eff_slip.moisture_pct or Decimal("0"),
         settle_date=target_settle_date,
         open_advances=advances,
         rules=rules,
@@ -440,6 +478,41 @@ def build_paid_message(case: CaseOutput, tx_id: str) -> Message:
             "slip_no": slip_no,
             "net_inr": fmt_inr(net_val),
             "tx_id": tx_id,
+        },
+        allowed_numbers=allowed,
+        required_numbers=required,
+        requires_approval=False,
+        run_guard=True,
+        initial_state="sent",
+    )
+
+
+def build_advance_issued_message(
+    case: CaseOutput,
+    adv: AdvanceRow,
+    amount_inr: Decimal,
+    open_total_inr: Decimal,
+    tx_id: str,
+) -> Message:
+    """Render and guard the ADVANCE_ISSUED confirmation message in the farmer's language."""
+    lang = case.voice.detected_lang if case.voice else "hi"
+    farmer_id = case.farmer.chosen_id if case.farmer else None
+    farmer_name = _farmer_display(farmer_id, lang)
+    amt_r2 = r2(amount_inr)
+    tot_r2 = r2(open_total_inr)
+
+    allowed = {amt_r2, tot_r2}
+    required = {amt_r2, tot_r2}
+    return render_message(
+        kind="ADVANCE_ISSUED",
+        lang=lang,
+        params={
+            "farmer_name": farmer_name,
+            "advance_id": adv.advance_id,
+            "amount_inr": fmt_inr(amt_r2),
+            "open_total_inr": fmt_inr(tot_r2),
+            "tx_id": tx_id,
+            "slip_no": adv.advance_id,
         },
         allowed_numbers=allowed,
         required_numbers=required,
