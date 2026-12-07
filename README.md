@@ -36,8 +36,9 @@ Hisaab is a WhatsApp-native multimodal intake, verification, and dispute-resolut
 | **M3: Variety Uplift (`dense` vs `dense+rerank`)** | **98.4% Top-1 · 100.0% Precision** | `61/62` (`48/49` draft) vs `60/62` (`46/49` draft) |
 | **M4: Farmer Match Accuracy** | **100.0%** | `70/70` |
 | **M5: Guard & Number-Check Catch Rate** | **100.0%** | `20/20` tampered numbers + `20/20` abusive (`Qwen3Guard`) |
+| **M7: Hindi ASR Multi-Condition Suite (`whisper-large-v3-turbo`)** | **16.1% Raw · 5.4% Normalized WER** | `10` synthetic TTS clips (`10/10` intent, `10/10` weight slots) |
 | **30-Lot Single-Prompt LLM Baseline (`Qwen/Qwen3.8-27B-FP8`)** | **0.0%** exact (`max err ₹1,24,909.34`) | `0/30` exact, `30/30` silent wrong |
-| **SIE Latency & Cost** | **482 ms p50** / `1447 ms p95` warm · **0 ms** cached | ~6.12 credits/call (~30–35 credits/uncached lot; 0 on cache hits) |
+| **SIE Latency & Cost** | **484 ms p50** / `1450 ms p95` warm · **0 ms** cached | ~6.14 credits/call (~30–35 credits/uncached lot; 0 on cache hits) |
 
 ## Live Demo Cases (C1–C5)
 
@@ -53,7 +54,7 @@ Triggerable directly from the Next.js Queue bar (**Run Demo Fixture (C1–C5)**)
 
 ## Quickstart
 
-### 1. Run Offline Test Suite (Works on Fresh Clone, No API Key Required)
+### 1. Run Offline Test Suite (Works on Fresh Clone, No API Key Required — `29 passed`)
 
 ```bash
 # Linux / macOS / Git Bash
@@ -88,6 +89,7 @@ cd console && npm install && npm run dev
 python -m engine.sie --smoke
 python -m engine.sie --warm --force
 python -m eval.fit_thresholds
+python -m eval.voice_bench
 python -m eval.run_eval --split test --live-guard
 python -m eval.baseline_llm
 python -m eval.report

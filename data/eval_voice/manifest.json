@@ -1,0 +1,92 @@
+[
+  {
+    "clip_id": "V01",
+    "condition": "clean_male",
+    "voice": "hi-IN-MadhurNeural",
+    "file": "data/eval_voice/V01.ogg",
+    "ref": "नमस्ते, मैं रमेश पटेल। आज का शरबती गेहूं तुल गया है, करीब बयालीस क्विंटल। पर्ची भेज रहा हूँ।",
+    "expected_intent": "submit_lot",
+    "expected_qty_qtl": "42"
+  },
+  {
+    "clip_id": "V02",
+    "condition": "clean_female",
+    "voice": "hi-IN-SwaraNeural",
+    "file": "data/eval_voice/V02.ogg",
+    "ref": "लोकवन गेहूं है, तीस क्विंटल।",
+    "expected_intent": "submit_lot",
+    "expected_qty_qtl": "30"
+  },
+  {
+    "clip_id": "V03",
+    "condition": "clean_male_no_qty",
+    "voice": "hi-IN-MadhurNeural",
+    "file": "data/eval_voice/V03.ogg",
+    "ref": "माल तुल गया है, थोड़ा गीला है, पर्ची भेज रहा हूँ।",
+    "expected_intent": "submit_lot",
+    "expected_qty_qtl": null
+  },
+  {
+    "clip_id": "V04",
+    "condition": "fast_female_+18pct",
+    "voice": "hi-IN-SwaraNeural",
+    "file": "data/eval_voice/V04.ogg",
+    "ref": "नमस्ते मुनीम जी, दारा गेहूं सत्ताईस क्विंटल तुलवाया है, पर्ची भेज रही हूँ।",
+    "expected_intent": "submit_lot",
+    "expected_qty_qtl": "27"
+  },
+  {
+    "clip_id": "V05",
+    "condition": "slow_low_pitch_male",
+    "voice": "hi-IN-MadhurNeural",
+    "file": "data/eval_voice/V05.ogg",
+    "ref": "मेरा मिल क्वालिटी गेहूं पैंतालीस क्विंटल तौला है।",
+    "expected_intent": "submit_lot",
+    "expected_qty_qtl": "45"
+  },
+  {
+    "clip_id": "V06",
+    "condition": "noisy_phone_band_fraction",
+    "voice": "hi-IN-SwaraNeural",
+    "file": "data/eval_voice/V06.ogg",
+    "ref": "भाई जी साढ़े अड़तीस क्विंटल मालवराज गेहूं की पर्ची भेज रही हूँ।",
+    "expected_intent": "submit_lot",
+    "expected_qty_qtl": "38.5"
+  },
+  {
+    "clip_id": "V07",
+    "condition": "noisy_opus16k_male",
+    "voice": "hi-IN-MadhurNeural",
+    "file": "data/eval_voice/V07.ogg",
+    "ref": "मुनीम जी बत्तीस क्विंटल ड्यूरम गेहूं है, आज का भाव लगाना।",
+    "expected_intent": "submit_lot",
+    "expected_qty_qtl": "32"
+  },
+  {
+    "clip_id": "V08",
+    "condition": "clean_advance_query",
+    "voice": "hi-IN-SwaraNeural",
+    "file": "data/eval_voice/V08.ogg",
+    "ref": "मेरे खाते में पिछला एडवांस कितना बाकी बचा है?",
+    "expected_intent": "advance_request",
+    "expected_qty_qtl": null
+  },
+  {
+    "clip_id": "V09",
+    "condition": "fast_dispute_query",
+    "voice": "hi-IN-MadhurNeural",
+    "file": "data/eval_voice/V09.ogg",
+    "ref": "कटौती ज़्यादा काटी है, क्या क्या कटा बताओ?",
+    "expected_intent": "dispute_deduction",
+    "expected_qty_qtl": null
+  },
+  {
+    "clip_id": "V10",
+    "condition": "noisy_settlement_query",
+    "voice": "hi-IN-SwaraNeural",
+    "file": "data/eval_voice/V10.ogg",
+    "ref": "मेरे पिछले हफ्ते के गेहूं का पूरा हिसाब कितना बना?",
+    "expected_intent": "settlement_query",
+    "expected_qty_qtl": null
+  }
+]

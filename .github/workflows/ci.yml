@@ -43,3 +43,30 @@ jobs:
           npx tsc --noEmit
           npm run lint
           npm run build
+
+  docker-compose-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose config & build Docker images
+        run: |
+          docker compose config --quiet
+          docker compose build
+      - name: Boot Compose stack and verify HTTP E2E
+        run: |
+          docker compose up -d
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/api/hisaab/health?deep=1 >/dev/null 2>&1; then
+              break
+            fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:3000/ | grep -q "Hisaab"
+          curl -fsS http://127.0.0.1:3000/console | grep -q "Hisaab"
+          curl -fsS http://127.0.0.1:3000/api/hisaab/health?deep=1 | grep -q '"db":true'
+          curl -fsS -X POST http://127.0.0.1:3000/api/hisaab/admin/run-fixture/c1 | grep -q '118351.70'
+      - name: Dump logs on failure and tear down stack
+        if: always()
+        run: |
+          docker compose logs --tail=50 || true
+          docker compose down -v

@@ -22,6 +22,21 @@ def _word_error_rate(ref: str, hyp: str) -> float:
 
 
 def _compute_tts_asr_wer() -> dict[str, object] | None:
+    vb_path = Path("eval/results/voice_bench_summary.json")
+    if vb_path.exists():
+        raw = json.loads(vb_path.read_text(encoding="utf-8"))
+        suite = raw.get("acoustic_tts_suite") or {}
+        if suite.get("clips"):
+            return {
+                "clips": suite["clips"],
+                "avg_wer_pct": suite["avg_raw_wer_pct"],
+                "avg_norm_wer_pct": suite["avg_norm_wer_pct"],
+                "intent_correct": suite.get("intent_correct", 0),
+                "qty_correct": suite.get("qty_correct", 0),
+                "real_clips": int((raw.get("real_human_suite") or {}).get("clips", 0)),
+                "source": "multi_condition_tts",
+            }
+
     import os
     from engine.numerals_hi import normalize_text
     from engine.sie import transcribe
@@ -59,7 +74,7 @@ def _compute_tts_asr_wer() -> dict[str, object] | None:
         "clips": len(raw_rows),
         "avg_wer_pct": round(avg_raw * 100, 1),
         "avg_norm_wer_pct": round(avg_norm * 100, 1),
-        "per_clip": raw_rows,
+        "source": "demo_fixtures",
     }
 
 
@@ -107,9 +122,15 @@ def render_eval_md(
         f"| **M5b: Abusive Guard Block Rate** | {_pct(g['abusive_blocked'], g['abusive_evaluated'])} | `{g['abusive_blocked']}/{g['abusive_evaluated']}` (of {g['abusive_total']}) | >= 90% |",
     ]
     if wer_info:
-        lines.append(
-            f"| **M7: Hindi ASR WER (TTS Demo Clips)** | {wer_info['avg_wer_pct']}% | `{wer_info['clips']}` clips (`C1, C2, C4`) | — |"
-        )
+        if wer_info.get("source") == "multi_condition_tts":
+            n_vc = wer_info["clips"]
+            lines.append(
+                f"| **M7: Hindi ASR Multi-Condition Suite (Synthetic TTS)** | Raw {wer_info['avg_wer_pct']}% · Norm {wer_info['avg_norm_wer_pct']}% | `{n_vc}` clips (Intent `{wer_info['intent_correct']}/{n_vc}`, Qty `{wer_info['qty_correct']}/{n_vc}`, Real Mic `{wer_info['real_clips']}`) | — |"
+            )
+        else:
+            lines.append(
+                f"| **M7: Hindi ASR WER (TTS Demo Clips)** | {wer_info['avg_wer_pct']}% | `{wer_info['clips']}` clips (`C1, C2, C4`) | — |"
+            )
     lines.extend(
         [
             "",

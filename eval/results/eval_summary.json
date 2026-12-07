@@ -91,12 +91,12 @@
     "abusive_total": 20
   },
   "sie_metrics": {
-    "warm_calls": 642,
-    "cached_calls": 19092,
-    "warm_p50_ms": 483.0,
-    "warm_p95_ms": 1497.0,
+    "warm_calls": 671,
+    "cached_calls": 20298,
+    "warm_p50_ms": 484.0,
+    "warm_p95_ms": 1450.0,
     "cached_p50_ms": 0.0,
     "cached_p95_ms": 0.0,
-    "total_credits": 3851
+    "total_credits": 4122
   }
 }

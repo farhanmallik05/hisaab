@@ -13,7 +13,7 @@ Split: `test` (70 lots) | Generated from `eval/results/eval_summary.json`.
 | **M4: Farmer Match Accuracy** | 100.0% | `70/70` | >= 98% |
 | **M5a: Tampered-Number Catch Rate** | 100.0% | `20/20` | 100% |
 | **M5b: Abusive Guard Block Rate** | 100.0% | `20/20` (of 20) | >= 90% |
-| **M7: Hindi ASR WER (TTS Demo Clips)** | 34.6% | `3` clips (`C1, C2, C4`) | — |
+| **M7: Hindi ASR Multi-Condition Suite (Synthetic TTS)** | Raw 16.1% · Norm 5.4% | `10` clips (Intent `10/10`, Qty `10/10`, Real Mic `0`) | — |
 
 ## Dense vs. Reranker Ablation (`BAAI/bge-m3` vs. `BAAI/bge-m3 + tencent/R3-rerank-0.6b`)
 
@@ -29,13 +29,13 @@ Comparison against single-prompt `Qwen/Qwen3.8-27B-FP8` given full rate table, r
 | System | Net-Payable Exact Match (±₹1) | Silent Wrong Answers | Max Abs Error | Avg Latency |
 | --- | --- | --- | --- | --- |
 | Single-Prompt LLM (`Qwen/Qwen3.8-27B-FP8`) | `0/30` (0.0%) | `30/30` | ₹124909.34 | 1325 ms |
-| **Hisaab (SIE + Deterministic `Decimal`)** | `48/49` (98.0%) | `0/70` | ₹0.00 (on drafted) | 483 ms p50/call |
+| **Hisaab (SIE + Deterministic `Decimal`)** | `48/49` (98.0%) | `0/70` | ₹0.00 (on drafted) | 484 ms p50/call |
 
 ## SIE Latency & Credit Telemetry
 
-- **Warm uncached calls:** 642 (p50 = 483 ms, p95 = 1497 ms)
-- **Cached calls:** 19092 (p50 = 0 ms, p95 = 0 ms)
-- **Total SIE credits debited (cumulative log):** 3851 (~6.00 credits/call)
+- **Warm uncached calls:** 671 (p50 = 484 ms, p95 = 1450 ms)
+- **Cached calls:** 20298 (p50 = 0 ms, p95 = 0 ms)
+- **Total SIE credits debited (cumulative log):** 4122 (~6.14 credits/call)
 
 ## Confusion Matrix (`dense+rerank`)
 

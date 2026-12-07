@@ -44,19 +44,24 @@ _MULTIPLIERS: dict[str, int] = {
 
 _FRACTIONS: dict[str, Decimal] = {
     "सवा": Decimal("0.25"),
+    "सव्वा": Decimal("0.25"),
     "sawa": Decimal("0.25"),
     "साढ़े": Decimal("0.5"),
     "साढे": Decimal("0.5"),
+    "साधे": Decimal("0.5"),
     "sadhe": Decimal("0.5"),
     "पौने": Decimal("-0.25"),
+    "पोने": Decimal("-0.25"),
     "paune": Decimal("-0.25"),
     "डेढ़": Decimal("1.5"),
     "डेढ": Decimal("1.5"),
     "dedh": Decimal("1.5"),
     "ढाई": Decimal("2.5"),
+    "अढ़ाई": Decimal("2.5"),
     "अढाई": Decimal("2.5"),
     "dhai": Decimal("2.5"),
 }
+_STANDALONE_FRACS = {"डेढ़", "डेढ", "dedh", "ढाई", "अढ़ाई", "अढाई", "dhai"}
 
 _UNIT_TOKENS: dict[str, str] = {
     "क्विंटल": "qtl", "कुंतल": "qtl", "क्विं": "qtl", "quintal": "qtl", "quintals": "qtl", "qtl": "qtl",
@@ -90,17 +95,17 @@ def _parse_phrase(tokens: list[tuple[str, int, int]]) -> tuple[Decimal, str | No
     standalone_frac: Decimal | None = None
     tok0 = _strip_punct(tokens[0][0])
 
-    if tok0 in ("डेढ़", "डेढ", "dedh", "ढाई", "अढाई", "dhai"):
+    if tok0 in _STANDALONE_FRACS:
         standalone_frac = _FRACTIONS[tok0]
         idx += 1
-    elif tok0 in ("सवा", "sawa", "साढ़े", "साढे", "sadhe", "पौने", "paune"):
+    elif tok0 in _FRACTIONS:
         frac_prefix = _FRACTIONS[tok0]
         idx += 1
         if idx >= n:
             # Bare fraction only counts for सवा (1.25) or पौने (0.75)
-            if tok0 in ("सवा", "sawa"):
+            if _FRACTIONS[tok0] == Decimal("0.25"):
                 standalone_frac = Decimal("1.25")
-            elif tok0 in ("पौने", "paune"):
+            elif _FRACTIONS[tok0] == Decimal("-0.25"):
                 standalone_frac = Decimal("0.75")
             else:
                 return None

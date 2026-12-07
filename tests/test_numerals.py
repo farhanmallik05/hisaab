@@ -22,6 +22,8 @@ def test_hindi_multipliers_and_fractions():
     assert [v for v, _, _ in extract_numbers("पौने चार क्विंटल")] == [Decimal("3.75")]
     assert [v for v, _, _ in extract_numbers("दस हज़ार रुपये")] == [Decimal("10000")]
     assert [v for v, _, _ in extract_numbers("तीस क्विंटल")] == [Decimal("30")]
+    # Whisper ASR phonetic variant ("साधे" -> "साढ़े") with ASCII digits
+    assert [v for v, _, _ in extract_numbers("भाई जी साधे 38 क्विंटल मालवराज")] == [Decimal("38.5")]
 
 
 def test_normalize_text():
