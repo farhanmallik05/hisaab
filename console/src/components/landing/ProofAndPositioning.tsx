@@ -170,7 +170,7 @@ export function ProofAndPositioning({ evalData }: { evalData: EvalPayload }) {
                       </BarChart>
                     </ResponsiveContainer>
                   ) : (
-                    <div className="flex h-full items-center justify-center rounded-xl border border-[#1E293B] bg-[#0D111A] font-mono text-xs text-slate-500">
+                    <div className="flex h-full items-center justify-center rounded-xl border border-[#1E293B] bg-[#0D111A] font-mono text-xs text-slate-400">
                       Loading SIE chart...
                     </div>
                   )}
@@ -188,7 +188,7 @@ export function ProofAndPositioning({ evalData }: { evalData: EvalPayload }) {
                   </Badge>
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-slate-300">
-                  Given full rate tables and ledger rules in one prompt, <code className="font-mono text-slate-200">{evalData.baseline.model}</code> hit <strong className="text-[#EF4444]">{evalData.baseline.silent_wrong}/{evalData.baseline.n_lots} silent wrong answers</strong> (max error <strong className="font-mono-num text-[#EF4444]">{fmtInr(evalData.baseline.max_abs_err_inr)}</strong>, avg {evalData.baseline.avg_ms} ms) vs. Hisaab&apos;s <strong className="text-[#10B981]">{rr.draft_exact}/{rr.draft_total} (98.0%)</strong> and <strong className="text-[#10B981]">₹0.00</strong> arithmetic error.
+                  Given full rate tables and ledger rules in one prompt, <code className="font-mono text-slate-200">{evalData.baseline.model}</code> hit <strong className="text-rose-400">{evalData.baseline.silent_wrong}/{evalData.baseline.n_lots} silent wrong answers</strong> (max error <strong className="font-mono-num text-rose-400">{fmtInr(evalData.baseline.max_abs_err_inr)}</strong>, avg {evalData.baseline.avg_ms} ms) vs. Hisaab&apos;s <strong className="text-[#10B981]">{rr.draft_exact}/{rr.draft_total} (98.0%)</strong> and <strong className="text-[#10B981]">₹0.00</strong> arithmetic error.
                 </p>
               </div>
             </div>

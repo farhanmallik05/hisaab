@@ -553,7 +553,7 @@ export function JudgeSandbox() {
                     {btn.label}
                   </span>
                   {btn.id === "c5" && (
-                    <Lock className={`h-3 w-3 ${c1Paid ? "text-[#10B981]" : "text-slate-500"}`} />
+                    <Lock className={`h-3 w-3 ${c1Paid ? "text-[#10B981]" : "text-slate-400"}`} />
                   )}
                 </div>
                 <p className="mt-1 font-mono text-[11px] text-slate-400">{c5LockedHint}</p>
@@ -756,7 +756,7 @@ export function JudgeSandbox() {
               {/* Itemized Decimal Settlement Table */}
               {!currentCase.settlement ? (
                 <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-xs">
-                  <div className="flex items-center gap-2 font-mono font-semibold text-[#EF4444]">
+                  <div className="flex items-center gap-2 font-mono font-semibold text-rose-300">
                     <AlertTriangle className="h-4 w-4" />
                     settlement: null · ZERO RUPEES DRAFTED ({currentCase.decision?.message_kind})
                   </div>
@@ -792,7 +792,7 @@ export function JudgeSandbox() {
                           </td>
                           <td
                             className={`font-mono-num px-3 py-1.5 text-right ${
-                              line.sign === "-" ? "text-rose-300" : "text-slate-500"
+                              line.sign === "-" ? "text-rose-300" : "text-slate-400"
                             }`}
                           >
                             {line.sign === "-" ? "-" : line.sign === "info" ? "(info) " : "+"}
@@ -865,7 +865,7 @@ export function JudgeSandbox() {
         <div className="mt-8 rounded-2xl border border-[#1E293B] bg-[#11151E] p-5">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E293B] pb-4">
             <div className="flex items-center gap-2.5">
-              <FlaskConical className="h-4 w-4 text-[#EF4444]" />
+              <FlaskConical className="h-4 w-4 text-rose-400" />
               <div>
                 <h3 className="text-sm font-semibold text-white">
                   Live Red-Team Guardrail Lab
@@ -932,7 +932,7 @@ export function JudgeSandbox() {
               <div className="mt-1 flex items-center justify-between rounded-lg border border-[#1E293B] bg-[#11151E] px-3 py-2 text-xs">
                 <span className="font-mono text-slate-300">FINAL DISPATCH:</span>
                 {redTeam.outcome === "BLOCKED" ? (
-                  <span className="inline-flex items-center gap-1 font-mono font-bold text-[#EF4444]">
+                  <span className="inline-flex items-center gap-1 font-mono font-bold text-rose-400">
                     <ShieldAlert className="h-3.5 w-3.5" />
                     BLOCKED + MUNIM_FLAG
                   </span>

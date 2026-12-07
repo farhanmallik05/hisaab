@@ -109,6 +109,7 @@ class Message(BaseModel):
     template_name: str | None = None
     template_status: Literal["APPROVED", "PENDING", "REJECTED", "FREEFORM_WINDOW"] | None = None
     delivery_error: str | None = None
+    sms_fallback_text: str | None = None
 
 
 class ManualOverride(BaseModel):
@@ -119,6 +120,7 @@ class ManualOverride(BaseModel):
     variety_code: str | None = None
     moisture_pct: Decimal | None = None
     farmer_id: str | None = None
+    partial_recovery_inr: Decimal | None = None
     note: str = ""
     resolved_by: str
     source: Literal["farmer_reply", "munim_override"] = "munim_override"

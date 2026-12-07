@@ -38,11 +38,11 @@ Hisaab has progressed from initial scaffolding on **2026-12-04** (`1f5f54d`) thr
 | Spec Phase | Required Gate / Deliverable | Observed Current Evidence | Gate Status |
 | --- | --- | --- | --- |
 | **Phase 0:** Day-1 Smoke | `python -m engine.sie --smoke` on 7 SIE models -> [sie_smoke.md](sie_smoke.md) | Live latencies recorded across all 7 SIE models (`tencent/R3-rerank-0.6b` used where `bge-reranker-v2-m3` returned 404) | **PASS** |
-| **Phase 1:** Core & Golden Tests | Golden math, numerals, slip parse, 20+ tampered-number & guard tests pass offline | `29/29` total pytest suite passes offline (`SIE_CACHE_ONLY=1`), including phonetic `"साधे 38"` fraction handling | **PASS** |
-| **Phase 2:** Perception, Graph & API | Locked C1–C5 fixtures + concurrency `409` + Bearer `401` pass offline | `test_api_concurrency.py` (6) + `test_whatsapp_and_overrides.py` (4) pass offline | **PASS** |
-| **Phase 3:** 100-Lot Eval & Voice Suite | 30 dev / 70 test report in [EVAL.md](EVAL.md), baseline, cost, latency, voice benchmark | `0/70` silent wrong, `48/49` (`98.0%`) net exact vs `0/30` Qwen3.8 baseline; `10`-clip multi-condition voice benchmark achieves `5.4%` normalized WER & `10/10` intent/weight extraction (`0` human mic clips collected yet) | **PASS (Synthetic) / Mic Pending** |
-| **Phase 4:** Landing & Munim Console | Landing (`/`), Queue (`/console`), Workbench (`/case/[id]`) clean build & live E2E | `typegen`, `tsc --noEmit`, `eslint` (`0` warnings), `next build`, and live Vercel E2E all pass | **PASS** |
-| **Phase 5:** Production & Deployment | Clean README, MIT LICENSE, public repo, CI + Docker verification, live site | Live on Vercel (`https://hisaab-mandi.vercel.app`), GitHub Actions CI green with Docker Compose verification; manual screen-recorded demo video optional for portals | **PASS** |
+| **Phase 1:** Core & Golden Tests | Golden math, numerals, multi-vendor slip parse, 20+ tampered-number & guard tests pass offline | `33/33` total pytest suite passes offline (`SIE_CACHE_ONLY=1`), including partial advance rollover, `PostgresStore` routing, `X-Hisaab-Body-Hash`, & SIE degraded queue | **PASS** |
+| **Phase 2:** Perception, Graph & API | Locked C1–C5 fixtures + concurrency `409` + Bearer `401` + partial recovery pass offline | `test_api_concurrency.py` (6) + `test_whatsapp_and_overrides.py` (7) pass offline | **PASS** |
+| **Phase 3:** 100-Lot Eval & Voice Suite | 30 dev / 70 test report in [EVAL.md](EVAL.md), baseline, cost, latency, voice benchmark, field pilot CLI | `0/70` silent wrong, `48/49` (`98.0%`) net exact vs `0/30` Qwen3.8 baseline; `10`-clip multi-condition voice benchmark achieves `5.4%` normalized WER & `10/10` intent/weight extraction (`0` human mic clips collected yet — [FIELD_PILOT_PROTOCOL.md](FIELD_PILOT_PROTOCOL.md)) | **PASS (Synthetic) / Pilot Protocol Ready** |
+| **Phase 4:** Landing, Onboarding & Console | Split animated hero preview, 5-step Guided Onboarding Tour, Multi-Crop APMC Studio, Queue (`/console`), Workbench (`/case/[id]`) | `typegen`, `tsc --noEmit`, `eslint` (`0` warnings), `next build`, Playwright E2E + Axe WCAG audit, and live Vercel E2E all pass | **PASS** |
+| **Phase 5:** Security, Postgres & CI | Signed Operator Auth (`MUNIM_CONSOLE_PASSWORD`), `PostgresStore` (`DATABASE_URL`), SMS fallback, CI + Docker + Playwright | Live on Vercel (`https://hisaab-mandi.vercel.app`), GitHub Actions CI green with Docker Compose & Playwright E2E verification | **PASS** |
 
 ---
 
@@ -63,9 +63,9 @@ Hisaab has progressed from initial scaffolding on **2026-12-04** (`1f5f54d`) thr
 
 ---
 
-## 5. Production / Pre-Pilot Hardening Backlog
+## 5. Field Pilot & Live Channel Checklist
 
-1. **Human Microphone Farmer Audio (`data/voice_real/`):** All 10 clips in [voice_bench_summary.json](../eval/results/voice_bench_summary.json) use synthetic multi-voice/noisy TTS (`hi-IN-MadhurNeural`, `hi-IN-SwaraNeural` + `ffmpeg` noise/phone-band). Recording 10 real rural farmer clips into `data/voice_real/` (via `python -m eval.voice_bench`) remains the remaining audio realism step.
-2. **Console Operator Auth & Durable Postgres:** `/api/hisaab/[...path]` currently injects `MUNIM_API_TOKEN` for open demo mode; multi-tenant production deployments should add munim session login and swap `SQLiteStore` for a Postgres `Store` implementation.
-3. **Live Channel & Bank Payout Wiring:** Validate live Meta Cloud Graph API credentials (`WHATSAPP_MODE=live`) and replace mock payouts (`engine/payments.py`) with bank NEFT/RTGS batch exports or RazorpayX.
+1. **Human Microphone Farmer Audio (`data/voice_real/`) & Field Interviews:** All 10 clips in [voice_bench_summary.json](../eval/results/voice_bench_summary.json) use synthetic multi-voice/noisy TTS (`hi-IN-MadhurNeural`, `hi-IN-SwaraNeural` + `ffmpeg` noise/phone-band). Recording 20 real mandi clips + 10 physical weighbridges + 5 munim interviews into `data/voice_real/` via `python -m eval.collect_pilot` ([FIELD_PILOT_PROTOCOL.md](FIELD_PILOT_PROTOCOL.md)) remains the required on-site shadow-pilot validation step.
+2. **Production Credentials Activation:** Operator session auth (`MUNIM_CONSOLE_PASSWORD` / `DEMO_MODE=0`), persistent Postgres (`DATABASE_URL` with `pip install 'hisaab[postgres]'`), and Redis/durable cache are built in and verified — wire live environment secrets during deployment provisioning.
+3. **Live Channel & Bank Payout Wiring:** Validate live Meta Cloud Graph API credentials (`WHATSAPP_MODE=live`; SMS fallback is already generated on `blocked_unapproved`) and replace mock payouts (`engine/payments.py`) with bank NEFT/RTGS batch exports or RazorpayX.
 4. **Demo Video Capture:** Record a 90-second screen capture following [SUBMISSION.md](SUBMISSION.md) against `https://hisaab-mandi.vercel.app`.

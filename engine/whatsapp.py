@@ -346,6 +346,7 @@ def dispatch_outbound_messages(case: CaseOutput, store: Any) -> CaseOutput:
                     "template_name": tpl_name,
                     "template_status": tpl_approval,  # type: ignore[arg-type]
                     "delivery_error": f"Template '{tpl_name or msg.kind}' is {tpl_approval} outside 24h CSW window",
+                    "sms_fallback_text": f"[Hisaab {case.case_id}] {msg.text}",
                 }
             )
             updated_msgs.append(blocked_msg)

@@ -100,6 +100,7 @@ export interface Message {
   template_name?: string | null;
   template_status?: "APPROVED" | "PENDING" | "REJECTED" | "FREEFORM_WINDOW" | null;
   delivery_error?: string | null;
+  sms_fallback_text?: string | null;
 }
 
 export interface ManualOverride {
@@ -110,10 +111,42 @@ export interface ManualOverride {
   variety_code: string | null;
   moisture_pct: string | null;
   farmer_id: string | null;
+  partial_recovery_inr?: string | null;
   note: string;
   resolved_by: string;
   source: "farmer_reply" | "munim_override";
   resolved_at: string;
+}
+
+export interface ApmcPreset {
+  preset_id: string;
+  label_en: string;
+  label_hi: string;
+  crop: string;
+  crop_hi: string;
+  msp_or_ref_rate_inr: string;
+  sample_rate_inr: string;
+  moisture_ok_max_pct: string;
+  moisture_cut_max_pct: string;
+  moisture_cut_pct_per_pct: string;
+  commission_pct: string;
+  hamali_per_qtl: string;
+  tulai_per_qtl: string;
+  market_fee_pct: string;
+  interest_pct_per_month: string;
+  note: string;
+}
+
+export interface RulePresetsResponse {
+  active_rules_version: string;
+  active_crop: string;
+  presets: ApmcPreset[];
+}
+
+export interface OperatorSessionState {
+  auth_required: boolean;
+  authenticated: boolean;
+  mode: "protected" | "open_demo";
 }
 
 export interface WhatsAppTemplateInfo {
@@ -265,6 +298,7 @@ export async function resolveCase(
     net_kg?: number;
     variety_code?: string;
     moisture_pct?: string;
+    partial_recovery_inr?: string;
   }
 ): Promise<CaseOutput> {
   const res = await fetch(`${BFF_BASE}/cases/${encodeURIComponent(caseId)}/resolve`, {
@@ -366,6 +400,37 @@ export async function resetDemo(): Promise<void> {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.detail || `Reset failed (${res.status})`);
   }
+}
+
+export async function fetchRulePresets(): Promise<RulePresetsResponse | null> {
+  const res = await fetch(`${BFF_BASE}/rules/presets`, { cache: "no-store" });
+  if (!res.ok) return null;
+  return res.json();
+}
+
+export async function fetchOperatorSession(): Promise<OperatorSessionState> {
+  const res = await fetch("/api/auth/session", { cache: "no-store" });
+  if (!res.ok) {
+    return { auth_required: false, authenticated: true, mode: "open_demo" };
+  }
+  return res.json();
+}
+
+export async function loginOperator(password: string): Promise<OperatorSessionState> {
+  const res = await fetch("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || `Login failed (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function logoutOperator(): Promise<void> {
+  await fetch("/api/auth/logout", { method: "POST" });
 }
 
 export const STATUS_COLORS: Record<CaseStatus, string> = {

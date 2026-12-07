@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { hasValidOperatorSession } from "@/lib/auth";
 
 const UPSTREAM_API =
   process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
@@ -6,6 +7,7 @@ const MUNIM_TOKEN = process.env.MUNIM_API_TOKEN || "dev-munim-secret";
 const ALLOWED_PREFIXES = new Set([
   "health",
   "eval",
+  "rules",
   "cases",
   "varieties",
   "uploads",
@@ -13,6 +15,7 @@ const ALLOWED_PREFIXES = new Set([
   "whatsapp",
   "guard",
 ]);
+const PUBLIC_PREFIXES = new Set(["health", "eval", "rules", "varieties"]);
 
 async function proxy(
   req: NextRequest,
@@ -25,6 +28,12 @@ async function proxy(
     path.some((seg) => !seg || seg === "." || seg === "..")
   ) {
     return NextResponse.json({ detail: "Disallowed BFF proxy path" }, { status: 400 });
+  }
+  if (!PUBLIC_PREFIXES.has(path[0]) && !hasValidOperatorSession(req)) {
+    return NextResponse.json(
+      { detail: "Operator authentication required", auth_required: true },
+      { status: 401 }
+    );
   }
   const targetPath = path.map(encodeURIComponent).join("/");
   const qs = req.nextUrl.search;

@@ -78,7 +78,7 @@ const WATERFALL_LINES = [
   { rule: "FEE_COMMISSION", label: "2.0% seller commission", amt: "-₹2,633.40", tone: "text-slate-300" },
   { rule: "FEE_HAMALI", label: "41.8 qtl × ₹4.00/qtl", amt: "-₹167.20", tone: "text-slate-300" },
   { rule: "FEE_TULAI", label: "41.8 qtl × ₹1.50/qtl", amt: "-₹62.70", tone: "text-slate-300" },
-  { rule: "FEE_MARKET", label: "1.0% buyer-paid fee (not deducted)", amt: "₹1,316.70 info", tone: "text-slate-500" },
+  { rule: "FEE_MARKET", label: "1.0% buyer-paid fee (not deducted)", amt: "₹1,316.70 info", tone: "text-slate-400" },
   { rule: "ADV_PRINCIPAL_A-0912", label: "Dated 2026-09-03 · open advance", amt: "-₹10,000.00", tone: "text-amber-300" },
   { rule: "ADV_INTEREST_A-0912", label: "₹10,000.00 × 1.5%/mo × 91/30d", amt: "-₹455.00", tone: "text-amber-300" },
 ];
@@ -186,7 +186,7 @@ export function XRayPipeline() {
                         <div className="flex items-center justify-between gap-2">
                           <span
                             className={`font-mono text-xs font-semibold ${
-                              isActive ? "text-[#EAB308]" : "text-slate-500"
+                              isActive ? "text-[#EAB308]" : "text-slate-400"
                             }`}
                           >
                             STAGE {stage.num}
@@ -217,7 +217,7 @@ export function XRayPipeline() {
                   <span className="font-mono text-xs font-semibold text-[#EAB308]">
                     {current.num} / 05
                   </span>
-                  <span className="text-slate-600">·</span>
+                  <span className="text-slate-400">·</span>
                   <span className="font-mono text-xs text-slate-200">
                     CASE C1 (KT-20413 · F017)
                   </span>
@@ -317,7 +317,7 @@ export function XRayPipeline() {
                               <span className="inline-flex items-center gap-1.5 font-mono text-[#10B981]">
                                 <AudioWaveform className="h-4 w-4" /> voice.ogg (Opus 16kHz)
                               </span>
-                              <span className="font-mono text-[10px] text-slate-500">9826012345</span>
+                              <span className="font-mono text-[10px] text-slate-400">9826012345</span>
                             </div>
 
                             {/* Waveform Bars */}

@@ -51,35 +51,35 @@ def _parse_date_field(raw: str | None) -> date | None:
 
 
 _SLIP_NO_RE = re.compile(
-    r"(?:Slip\s*(?:No\.?|#)|Parchi\s*No\.?|पर्ची\s*(?:क्र\.?|नं\.?|नंबर)|RST\s*No\.?)\s*[:\-]?\s*([A-Z0-9\-/]+)",
+    r"(?:Slip\s*(?:No\.?|#)|Parchi\s*(?:No\.?)?|Kanta\s+Slip(?:\s*(?:No\.?|#))?|RST\s*(?:No\.?|#)|Receipt\s*(?:No\.?|#)|Token\s*(?:No\.?|#)|पर्ची\s*(?:क्र\.?|नं\.?|नंबर))\s*[:\-]?\s*([A-Z0-9][A-Z0-9\-/]{1,})",
     re.I,
 )
 _DATE_RE = re.compile(
-    r"(?:Date|दिनांक|तारीख)\s*[:\-]?\s*([0-9०-९OlISB]{2,4}[/\-.][0-9०-९OlISB]{1,2}[/\-.][0-9०-९OlISB]{2,4})",
+    r"(?:Weighment\s*Date|Date|दिनांक|तारीख|Dt\.?)\s*[:\-]?\s*([0-9०-९OlISB]{2,4}[/\-.][0-9०-९OlISB]{1,2}[/\-.][0-9०-९OlISB]{2,4})",
     re.I,
 )
 _VEHICLE_RE = re.compile(
-    r"(?:Vehicle\s*(?:No\.?)?|Truck\s*No\.?|वाहन\s*(?:क्र\.?|नं\.?))\s*[:\-]?\s*([A-Z0-9\- ]{4,16})",
+    r"(?:Vehicle\s*(?:No\.?)?|Truck\s*(?:No\.?)?|Lorry\s*(?:No\.?)?|Tractor\s*(?:No\.?)?|वाहन\s*(?:क्र\.?|नं\.?))\s*[:\-]?\s*([A-Z0-9\- ]{4,16})",
     re.I,
 )
 _COMMODITY_RE = re.compile(
-    r"(?:Commodity|Item|Variety|फसल|जिंस|किस्म)\s*[:\-]?\s*([^\n|]+)",
+    r"(?:Commodity|Product|Item|Grain|Variety|Crop|फसल|जिंस|किस्म)\s*[:\-]?\s*([^\n|]+)",
     re.I,
 )
 _GROSS_RE = re.compile(
-    r"(?:Gross(?:\s*(?:Wt|Weight))?|कुल\s*वज़न|भरा\s*वज़न)\s*[:\-]?\s*([0-9०-९OlISB,]+)\s*(?:kg|किग्रा)?",
+    r"(?:Gross(?:\s*(?:Wt|Weight))?|Laden\s*(?:Wt|Weight)|Loaded\s*(?:Wt|Weight)|Filled\s*(?:Wt|Weight)|कुल\s*वज़न|भरा\s*वज़न)\s*[:\-]?\s*([0-9०-९OlISB,]+)\s*(?:kg|kgs|किग्रा)?",
     re.I,
 )
 _TARE_RE = re.compile(
-    r"(?:Tare(?:\s*(?:Wt|Weight))?|खाली\s*वज़न)\s*[:\-]?\s*([0-9०-९OlISB,]+)\s*(?:kg|किग्रा)?",
+    r"(?:Tare(?:\s*(?:Wt|Weight))?|Unladen\s*(?:Wt|Weight)|Empty\s*(?:Wt|Weight)|खाली\s*वज़न)\s*[:\-]?\s*([0-9०-९OlISB,]+)\s*(?:kg|kgs|किग्रा)?",
     re.I,
 )
 _NET_RE = re.compile(
-    r"(?:Net(?:\s*(?:Wt|Weight))?|शुद्ध\s*वज़न|माल\s*वज़न)\s*[:\-]?\s*([0-9०-९OlISB,]+)\s*(?:kg|किग्रा)?",
+    r"(?:Net(?:\s*(?:Wt|Weight|Grain))?|शुद्ध\s*वज़न|माल\s*वज़न)\s*[:\-]?\s*([0-9०-९OlISB,]+)\s*(?:kg|kgs|किग्रा)?",
     re.I,
 )
 _MOISTURE_RE = re.compile(
-    r"(?:Moisture|Moist\.?|नमी)\s*[:\-]?\s*([0-9०-९OlISB]+(?:\.[0-9०-९OlISB]+)?)\s*%?",
+    r"(?:Moisture|Moist\.?|Nami|नमी)(?:\s*%)?\s*[:\-]?\s*([0-9०-९OlISB]+(?:\.[0-9०-९OlISB]+)?)\s*%?",
     re.I,
 )
 

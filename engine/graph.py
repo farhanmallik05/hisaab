@@ -200,6 +200,7 @@ def _compute_node(state: GraphState) -> GraphState:
         if store is not None and hasattr(store, "list_open_advances")
         else load_open_advances(farmer.chosen_id)
     )
+    ov = state.get("resolved_overrides")
     settlement = compute_settlement(
         rate_row_id=rate_row.code,
         rate_per_qtl=rate_row.rate_per_qtl,
@@ -208,6 +209,7 @@ def _compute_node(state: GraphState) -> GraphState:
         settle_date=state["settle_date"],
         open_advances=advances,
         rules=state["rules"],
+        max_advance_recovery_inr=ov.partial_recovery_inr if ov else None,
     )
 
     events = list(state.get("events", []))
@@ -558,6 +560,7 @@ def reply_to_case(
         "variety_code": prev_ov.variety_code if prev_ov else None,
         "moisture_pct": prev_ov.moisture_pct if prev_ov else None,
         "farmer_id": prev_ov.farmer_id if prev_ov else None,
+        "partial_recovery_inr": prev_ov.partial_recovery_inr if prev_ov else None,
         "note": f"Farmer reply ({reply_text})" if reply_text else (prev_ov.note if prev_ov else ""),
         "resolved_by": existing.sender_phone,
         "source": "farmer_reply",
@@ -630,6 +633,7 @@ def resolve_case(
     variety_code: str | None = None,
     moisture_pct: Decimal | None = None,
     farmer_id: str | None = None,
+    partial_recovery_inr: Decimal | None = None,
     received_at: str | None = None,
 ) -> CaseOutput:
     """Munim manual resolution for NEEDS_INFO or HELD cases; preserves immutable raw OCR SlipFields."""
@@ -661,6 +665,11 @@ def resolve_case(
         variety_code=variety_code if variety_code is not None else (prev_ov.variety_code if prev_ov else None),
         moisture_pct=moisture_pct if moisture_pct is not None else (prev_ov.moisture_pct if prev_ov else None),
         farmer_id=farmer_id if farmer_id is not None else (prev_ov.farmer_id if prev_ov else None),
+        partial_recovery_inr=(
+            partial_recovery_inr
+            if partial_recovery_inr is not None
+            else (prev_ov.partial_recovery_inr if prev_ov else None)
+        ),
         note=note,
         resolved_by=decided_by,
         source="munim_override",
@@ -777,6 +786,7 @@ def resolve_case(
                 "variety_code": variety_code,
                 "moisture_pct": str(moisture_pct) if moisture_pct is not None else None,
                 "farmer_id": farmer_id,
+                "partial_recovery_inr": str(partial_recovery_inr) if partial_recovery_inr is not None else None,
             },
         ),
     )

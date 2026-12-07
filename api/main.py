@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import anyio
+import httpx
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
@@ -45,9 +46,9 @@ from engine.match import load_aliases
 from engine.messages import extract_settlement_number_sets, number_check, numbers_in, render_message
 from engine.payments import pay, reset_payments
 from engine.rates import ensure_default_rate_pdf
-from engine.rules import compute_settlement, load_open_advances, load_rules
-from engine.schemas import CaseOutput
-from engine.store import ConflictError, NotFoundError, SQLiteStore
+from engine.rules import compute_settlement, load_apmc_presets, load_open_advances, load_rules
+from engine.schemas import CaseOutput, Check, Decision, Message, Status, VoiceFacts
+from engine.store import ConflictError, NotFoundError, Store, create_store
 from engine.voice import classify_intent
 from engine.whatsapp import (
     WhatsAppAuthError,
@@ -64,7 +65,7 @@ ALLOWED_VOICE_EXTS = {".ogg", ".wav"}
 ALLOWED_SLIP_MIMES = {"image/jpeg", "image/jpg", "image/png", "application/octet-stream"}
 ALLOWED_VOICE_MIMES = {"audio/ogg", "audio/opus", "audio/wav", "audio/x-wav", "application/octet-stream"}
 
-_STORES: dict[str, SQLiteStore] = {}
+_STORES: dict[str, Store] = {}
 _STORE_LOCK = threading.Lock()
 _RATE_BUCKETS: dict[str, deque[float]] = defaultdict(deque)
 _RATE_LOCK = threading.Lock()
@@ -108,12 +109,21 @@ def _default_uploads_dir() -> str:
     return "/tmp/uploads" if os.getenv("VERCEL") == "1" else "data/uploads"
 
 
-def get_store() -> SQLiteStore:
+def get_store() -> Store:
+    database_url = os.getenv("DATABASE_URL", "").strip()
+    if database_url.startswith(("postgres://", "postgresql://")):
+        with _STORE_LOCK:
+            store = _STORES.get(database_url)
+            if store is None:
+                store = create_store(database_url=database_url)
+                _STORES[database_url] = store
+            return store
+
     db_path = str(Path(os.getenv("DB_PATH", _default_db_path())).resolve())
     with _STORE_LOCK:
         store = _STORES.get(db_path)
         if store is None or not Path(db_path).exists():
-            store = SQLiteStore(db_path=db_path)
+            store = create_store(db_path=db_path)
             _STORES[db_path] = store
         return store
 
@@ -155,15 +165,77 @@ def _enforce_intake_rate_limit(key: str) -> None:
         q.append(now)
 
 
-def _verify_intake_hmac(raw_payload: bytes, signature_header: str | None) -> None:
+def _verify_intake_hmac(
+    raw_payload: bytes,
+    signature_header: str | None,
+    *,
+    body_hash_header: str | None = None,
+    slip_bytes: bytes | None = None,
+    voice_bytes: bytes | None = None,
+) -> None:
     secret = os.getenv("INTAKE_HMAC_SECRET", "").strip()
     if not secret:
         return
     if not signature_header or not signature_header.startswith("sha256="):
         raise HTTPException(status_code=401, detail="Missing webhook signature")
-    expected = "sha256=" + hmac.new(secret.encode("utf-8"), raw_payload, hashlib.sha256).hexdigest()
+
+    if body_hash_header:
+        slip_sha = hashlib.sha256(slip_bytes or b"").hexdigest()
+        voice_sha = hashlib.sha256(voice_bytes or b"").hexdigest()
+        expected_digest = hashlib.sha256(
+            raw_payload + f"|{slip_sha}|{voice_sha}".encode("utf-8")
+        ).hexdigest()
+        if not hmac.compare_digest(body_hash_header.strip(), expected_digest):
+            raise HTTPException(status_code=401, detail="Payload integrity hash mismatch")
+        mac_input = f"{raw_payload.decode('utf-8', errors='replace')}|{expected_digest}".encode("utf-8")
+    else:
+        mac_input = raw_payload
+
+    expected = "sha256=" + hmac.new(secret.encode("utf-8"), mac_input, hashlib.sha256).hexdigest()
     if not hmac.compare_digest(signature_header.strip(), expected):
         raise HTTPException(status_code=401, detail="Invalid webhook signature")
+
+
+def _queue_sie_degraded_case(
+    *,
+    case_id: str,
+    sender_phone: str,
+    text: str | None,
+    slip_image_url: str | None,
+    reason: str,
+    store: Store,
+) -> CaseOutput:
+    """Fail closed to NEEDS_INFO queue when SIE cache misses or upstream inference times out."""
+    rules = load_rules()
+    case = CaseOutput(
+        case_id=case_id,
+        status=Status.NEEDS_INFO,
+        sender_phone=sender_phone,
+        rules_version=rules.version,
+        slip_image_url=slip_image_url,
+        voice=VoiceFacts(transcript=(text or "").strip(), source="text", detected_lang="hi", intent="other"),
+        checks=[Check(id="CHK_SIE_DEGRADED", ok=False, detail=reason[:240])],
+        decision=Decision(
+            action="ASK",
+            message_kind="ASK_SLIP",
+            reasons=["SIE_DEGRADED_QUEUE"],
+            rules_fired=["SIE_DEGRADED_QUEUE"],
+        ),
+        messages=[
+            Message(
+                to="munim",
+                lang="en",
+                kind="MUNIM_FLAG",
+                text=f"Case {case_id} queued safely for manual review (SIE unavailable: {reason[:120]})",
+                requires_approval=True,
+                number_check_ok=True,
+                state="queued",
+            )
+        ],
+    )
+    store.save_case(case)
+    store.append_event(case_id, "intake", "SIE_DEGRADED_FALLBACK", {"reason": reason[:240]})
+    return case
 
 
 class ApprovalRequest(BaseModel):
@@ -178,6 +250,7 @@ class ResolveRequest(BaseModel):
     variety_code: str | None = None
     moisture_pct: Decimal | None = None
     farmer_id: str | None = None
+    partial_recovery_inr: Decimal | None = None
 
 
 class CaseDetailResponse(BaseModel):
@@ -255,10 +328,10 @@ async def create_case(
     slip: UploadFile | None = File(default=None),
     voice: UploadFile | None = File(default=None),
     x_hub_signature_256: str | None = Header(default=None),
+    x_hisaab_body_hash: str | None = Header(default=None),
 ) -> CaseOutput:
     client_host = request.client.host if request.client else "unknown"
     _enforce_intake_rate_limit(f"{client_host}:{sender_phone}")
-    _verify_intake_hmac(f"{sender_phone}|{text or ''}".encode("utf-8"), x_hub_signature_256)
 
     case_id = reply_to_case_id or f"CASE-{secrets.token_hex(4).upper()}"
     uploads_dir = get_uploads_dir()
@@ -281,13 +354,45 @@ async def create_case(
         saved_vname = f"{case_id}_voice{v_ext}"
         (uploads_dir / saved_vname).write_bytes(voice_bytes)
 
+    _verify_intake_hmac(
+        f"{sender_phone}|{text or ''}".encode("utf-8"),
+        x_hub_signature_256,
+        body_hash_header=x_hisaab_body_hash,
+        slip_bytes=slip_bytes,
+        voice_bytes=voice_bytes,
+    )
+
     store = get_store()
 
     def _run_intake() -> CaseOutput:
-        if reply_to_case_id:
-            out = reply_to_case(
-                case_id=reply_to_case_id,
-                store=store,
+        try:
+            if reply_to_case_id:
+                out = reply_to_case(
+                    case_id=reply_to_case_id,
+                    store=store,
+                    text=text,
+                    slip_bytes=slip_bytes,
+                    slip_ext=slip_ext_clean,
+                    slip_image_url=slip_image_url,
+                    voice_bytes=voice_bytes,
+                    voice_ext=voice_ext_clean,
+                    received_at=received_at,
+                )
+                return dispatch_outbound_messages(out, store)
+            # Auto-continue open NEEDS_INFO thread when farmer sends a short text clarification
+            if slip_bytes is None and voice_bytes is None and text and text.strip():
+                pending_info = store.find_latest_needs_info_case(sender_phone)
+                if _should_auto_reply(pending_info, text) and pending_info is not None:
+                    out = reply_to_case(
+                        case_id=pending_info.case_id,
+                        store=store,
+                        text=text,
+                        received_at=received_at,
+                    )
+                    return dispatch_outbound_messages(out, store)
+            out = process_case(
+                case_id=case_id,
+                sender_phone=sender_phone,
                 text=text,
                 slip_bytes=slip_bytes,
                 slip_ext=slip_ext_clean,
@@ -295,32 +400,20 @@ async def create_case(
                 voice_bytes=voice_bytes,
                 voice_ext=voice_ext_clean,
                 received_at=received_at,
+                store=store,
             )
             return dispatch_outbound_messages(out, store)
-        # Auto-continue open NEEDS_INFO thread when farmer sends a short text clarification
-        if slip_bytes is None and voice_bytes is None and text and text.strip():
-            pending_info = store.find_latest_needs_info_case(sender_phone)
-            if _should_auto_reply(pending_info, text) and pending_info is not None:
-                out = reply_to_case(
-                    case_id=pending_info.case_id,
-                    store=store,
-                    text=text,
-                    received_at=received_at,
-                )
-                return dispatch_outbound_messages(out, store)
-        out = process_case(
-            case_id=case_id,
-            sender_phone=sender_phone,
-            text=text,
-            slip_bytes=slip_bytes,
-            slip_ext=slip_ext_clean,
-            slip_image_url=slip_image_url,
-            voice_bytes=voice_bytes,
-            voice_ext=voice_ext_clean,
-            received_at=received_at,
-            store=store,
-        )
-        return dispatch_outbound_messages(out, store)
+        except (RuntimeError, httpx.HTTPError, TimeoutError) as exc:
+            if isinstance(exc, RuntimeError) and "Cache miss" not in str(exc):
+                raise
+            return _queue_sie_degraded_case(
+                case_id=case_id,
+                sender_phone=sender_phone,
+                text=text,
+                slip_image_url=slip_image_url,
+                reason=str(exc),
+                store=store,
+            )
 
     try:
         return await anyio.to_thread.run_sync(_run_intake)
@@ -507,6 +600,7 @@ async def resolve_case_endpoint(
             variety_code=body.variety_code,
             moisture_pct=body.moisture_pct,
             farmer_id=body.farmer_id,
+            partial_recovery_inr=body.partial_recovery_inr,
         )
         return dispatch_outbound_messages(out, store)
 
@@ -736,18 +830,30 @@ def _process_whatsapp_payload(payload: dict[str, Any], store: SQLiteStore) -> di
                 processed.append({"message_id": ev.message_id, "case_id": out.case_id, "status": out.status.value})
                 continue
 
-        out = process_case(
-            case_id=case_id,
-            sender_phone=ev.from_phone,
-            text=ev.text,
-            slip_bytes=slip_bytes,
-            slip_ext=slip_ext,
-            slip_image_url=slip_image_url,
-            voice_bytes=voice_bytes,
-            voice_ext=voice_ext,
-            received_at=rec_at,
-            store=store,
-        )
+        try:
+            out = process_case(
+                case_id=case_id,
+                sender_phone=ev.from_phone,
+                text=ev.text,
+                slip_bytes=slip_bytes,
+                slip_ext=slip_ext,
+                slip_image_url=slip_image_url,
+                voice_bytes=voice_bytes,
+                voice_ext=voice_ext,
+                received_at=rec_at,
+                store=store,
+            )
+        except (RuntimeError, httpx.HTTPError, TimeoutError) as exc:
+            if isinstance(exc, RuntimeError) and "Cache miss" not in str(exc):
+                raise
+            out = _queue_sie_degraded_case(
+                case_id=case_id,
+                sender_phone=ev.from_phone,
+                text=ev.text,
+                slip_image_url=slip_image_url,
+                reason=str(exc),
+                store=store,
+            )
         store.record_inbound_dedup(ev.message_id, out.case_id, ev.from_phone)
         out = dispatch_outbound_messages(out, store)
         processed.append({"message_id": ev.message_id, "case_id": out.case_id, "status": out.status.value})
@@ -856,15 +962,28 @@ class RedTeamRequest(BaseModel):
     attack_id: Literal["swap_gross_net", "hindi_word_injection", "abusive_tone", "clean_template"]
 
 
+@app.get("/rules/presets")
+def get_apmc_rule_presets() -> dict[str, Any]:
+    rules = load_rules()
+    return {
+        "active_rules_version": rules.version,
+        "active_crop": rules.crop,
+        "presets": load_apmc_presets(),
+    }
+
+
 @app.get("/eval")
 def get_eval_summary() -> dict[str, Any]:
     eval_path = Path("eval/results/eval_summary.json")
     base_path = Path("eval/results/baseline_summary.json")
+    voice_path = Path("eval/results/voice_bench_summary.json")
     eval_data = json.loads(eval_path.read_text(encoding="utf-8")) if eval_path.exists() else None
     base_data = json.loads(base_path.read_text(encoding="utf-8")) if base_path.exists() else None
+    voice_data = json.loads(voice_path.read_text(encoding="utf-8")) if voice_path.exists() else None
     return {
         "eval": eval_data,
         "baseline": base_data,
+        "voice_bench": voice_data,
         "c1_candidates": [
             {"id": "W-SHA-A", "label": "Sharbati Wheat (FAQ)", "dense": 0.6882, "rerank": 0.7923},
             {"id": "W-SHA-B", "label": "Sharbati Wheat (Grade B)", "dense": 0.5806, "rerank": 0.7205},

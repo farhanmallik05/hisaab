@@ -1,4 +1,4 @@
-import type { CaseOutput } from "@/lib/api";
+import type { ApmcPreset, CaseOutput } from "@/lib/api";
 
 export interface EvalPayload {
   source: "live" | "snapshot";
@@ -64,6 +64,20 @@ export interface EvalPayload {
     rerank: number;
   }>;
   models: string[];
+  voice_bench?: {
+    acoustic_tts_suite?: {
+      clips: number;
+      avg_raw_wer_pct: number;
+      avg_norm_wer_pct: number;
+      intent_correct: number;
+      qty_correct: number;
+    };
+    real_human_suite?: {
+      clips: number;
+      avg_raw_wer_pct: number | null;
+      avg_norm_wer_pct: number | null;
+    };
+  };
 }
 
 export const VERIFIED_EVAL_SNAPSHOT: EvalPayload = {
@@ -137,7 +151,96 @@ export const VERIFIED_EVAL_SNAPSHOT: EvalPayload = {
     "tencent/R3-rerank-0.6b",
     "Qwen/Qwen3Guard-Gen-4B",
   ],
+  voice_bench: {
+    acoustic_tts_suite: {
+      clips: 10,
+      avg_raw_wer_pct: 16.1,
+      avg_norm_wer_pct: 5.4,
+      intent_correct: 10,
+      qty_correct: 10,
+    },
+    real_human_suite: {
+      clips: 0,
+      avg_raw_wer_pct: null,
+      avg_norm_wer_pct: null,
+    },
+  },
 };
+
+export const APMC_PRESETS_FALLBACK: ApmcPreset[] = [
+  {
+    preset_id: "wheat_dfpd",
+    label_en: "Wheat · DFPD RMS 2025–26",
+    label_hi: "गेहूं · DFPD RMS 2025–26",
+    crop: "Wheat",
+    crop_hi: "गेहूं",
+    msp_or_ref_rate_inr: "2425.00",
+    sample_rate_inr: "3150.00",
+    moisture_ok_max_pct: "12.0",
+    moisture_cut_max_pct: "14.0",
+    moisture_cut_pct_per_pct: "1.0",
+    commission_pct: "2.0",
+    hamali_per_qtl: "4.00",
+    tulai_per_qtl: "1.50",
+    market_fee_pct: "1.0",
+    interest_pct_per_month: "1.5",
+    note: "Central pool DFPD RMS 2025–26 moisture tolerance; <=12% clean, 12–14% full cut, >14% hold.",
+  },
+  {
+    preset_id: "paddy_kharif",
+    label_en: "Paddy · Kharif FAQ Schedule",
+    label_hi: "धान · खरीफ FAQ नियम",
+    crop: "Paddy (Common/Grade A)",
+    crop_hi: "धान",
+    msp_or_ref_rate_inr: "2320.00",
+    sample_rate_inr: "2480.00",
+    moisture_ok_max_pct: "17.0",
+    moisture_cut_max_pct: "20.0",
+    moisture_cut_pct_per_pct: "1.0",
+    commission_pct: "2.5",
+    hamali_per_qtl: "4.50",
+    tulai_per_qtl: "1.50",
+    market_fee_pct: "1.5",
+    interest_pct_per_month: "1.5",
+    note: "Standard Kharif paddy moisture bracket (<=17% accepted, 17–20% prorated cut, >20% dry hold).",
+  },
+  {
+    preset_id: "chana_rabi",
+    label_en: "Chana (Bengal Gram) · Sehore APMC",
+    label_hi: "चना · सीहोर मंडी अनुसूची",
+    crop: "Chana",
+    crop_hi: "चना",
+    msp_or_ref_rate_inr: "5650.00",
+    sample_rate_inr: "5880.00",
+    moisture_ok_max_pct: "12.0",
+    moisture_cut_max_pct: "14.0",
+    moisture_cut_pct_per_pct: "1.25",
+    commission_pct: "2.0",
+    hamali_per_qtl: "5.00",
+    tulai_per_qtl: "2.00",
+    market_fee_pct: "1.5",
+    interest_pct_per_month: "1.5",
+    note: "Synthetic pulse auction preset with higher unit hamali/tulai and 1.25x excess moisture cut.",
+  },
+  {
+    preset_id: "soybean_malwa",
+    label_en: "Yellow Soybean · Malwa APMC",
+    label_hi: "सोयाबीन · मालवा मंडी अनुसूची",
+    crop: "Soybean",
+    crop_hi: "सोयाबीन",
+    msp_or_ref_rate_inr: "4892.00",
+    sample_rate_inr: "4650.00",
+    moisture_ok_max_pct: "12.0",
+    moisture_cut_max_pct: "14.5",
+    moisture_cut_pct_per_pct: "1.0",
+    commission_pct: "1.5",
+    hamali_per_qtl: "4.00",
+    tulai_per_qtl: "1.50",
+    market_fee_pct: "1.0",
+    interest_pct_per_month: "1.5",
+    note: "Synthetic oilseed APMC schedule for Malwa belt auctions (1.5% seller commission).",
+  },
+];
 
 export const OFFLINE_FIXTURES: Record<"c1" | "c2" | "c3" | "c4" | "c5", CaseOutput> = {
   c1: {

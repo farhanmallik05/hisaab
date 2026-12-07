@@ -89,6 +89,8 @@ export default function CaseWorkbenchPage() {
   const [overrideNetKg, setOverrideNetKg] = useState("");
   const [overrideVariety, setOverrideVariety] = useState("");
   const [overrideMoisture, setOverrideMoisture] = useState("");
+  const [overridePartialRecovery, setOverridePartialRecovery] = useState("");
+  const [copiedSmsIdx, setCopiedSmsIdx] = useState<number | null>(null);
   const [advanceAmount, setAdvanceAmount] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -118,6 +120,9 @@ export default function CaseWorkbenchPage() {
       }
       if (data.case.voice?.advance_claimed) {
         setAdvanceAmount((prev) => prev || data.case.voice?.advance_claimed || "");
+      }
+      if (data.case.resolved_overrides?.partial_recovery_inr) {
+        setOverridePartialRecovery((prev) => prev || (data.case.resolved_overrides?.partial_recovery_inr ?? ""));
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load case");
@@ -201,6 +206,7 @@ export default function CaseWorkbenchPage() {
         net_kg: overrideNetKg ? Number(overrideNetKg) : undefined,
         variety_code: overrideVariety || undefined,
         moisture_pct: overrideMoisture || undefined,
+        partial_recovery_inr: overridePartialRecovery.trim() || undefined,
       });
       await load();
     } catch (err) {
@@ -390,6 +396,14 @@ export default function CaseWorkbenchPage() {
                     <div>
                       <dt className="opacity-75">Override Moisture</dt>
                       <dd className="font-mono font-semibold">{c.resolved_overrides.moisture_pct}%</dd>
+                    </div>
+                  )}
+                  {c.resolved_overrides.partial_recovery_inr && (
+                    <div>
+                      <dt className="opacity-75">Partial Advance Cap</dt>
+                      <dd className="font-mono font-semibold">
+                        {fmtInr(c.resolved_overrides.partial_recovery_inr)}
+                      </dd>
                     </div>
                   )}
                   {c.resolved_overrides.note && (
@@ -598,6 +612,40 @@ export default function CaseWorkbenchPage() {
                   <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-zinc-900">
                     {m.text}
                   </pre>
+                  {(m.sms_fallback_text || m.delivery_status === "blocked_unapproved") && (
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+                      <div className="min-w-0 flex-1">
+                        <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-800">
+                          SMS / Manual Fallback Ready
+                        </span>
+                        <p className="mt-0.5 truncate font-mono text-[11px]">
+                          {m.sms_fallback_text || `[Hisaab ${c.case_id}] ${m.text}`}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const txt = m.sms_fallback_text || `[Hisaab ${c.case_id}] ${m.text}`;
+                            navigator.clipboard?.writeText(txt).catch(() => {});
+                            setCopiedSmsIdx(idx);
+                            window.setTimeout(() => setCopiedSmsIdx((curr) => (curr === idx ? null : curr)), 2000);
+                          }}
+                          className="cursor-pointer rounded border border-amber-400 bg-white px-2.5 py-1 text-[11px] font-medium text-amber-950 hover:bg-amber-100"
+                        >
+                          {copiedSmsIdx === idx ? "Copied SMS" : "Copy SMS"}
+                        </button>
+                        <a
+                          href={`sms:${encodeURIComponent(c.sender_phone)}?body=${encodeURIComponent(
+                            m.sms_fallback_text || `[Hisaab ${c.case_id}] ${m.text}`
+                          )}`}
+                          className="rounded bg-amber-800 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-amber-900"
+                        >
+                          Open SMS
+                        </a>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -694,7 +742,7 @@ export default function CaseWorkbenchPage() {
                 </div>
               )}
 
-              <div className="grid grid-cols-1 gap-3 border-t border-sky-200 pt-3 sm:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 border-t border-sky-200 pt-3 sm:grid-cols-5">
                 <div>
                   <label className="block text-[11px] font-medium text-zinc-700" htmlFor="override-net">
                     Verified Net (kg)
@@ -734,6 +782,21 @@ export default function CaseWorkbenchPage() {
                     type="text"
                     value={overrideMoisture}
                     onChange={(e) => setOverrideMoisture(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 font-mono text-xs text-zinc-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-zinc-700" htmlFor="override-partial-adv">
+                    Partial Advance Cap (INR)
+                  </label>
+                  <input
+                    id="override-partial-adv"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="Full recovery"
+                    value={overridePartialRecovery}
+                    onChange={(e) => setOverridePartialRecovery(e.target.value)}
                     className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 font-mono text-xs text-zinc-900"
                   />
                 </div>

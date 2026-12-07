@@ -25,6 +25,9 @@ console/.next/
 console/node_modules/
 console/next-env.d.ts
 console/*.tsbuildinfo
+console/test-results/
+console/playwright-report/
+console/blob-report/
 
 # OS
 .DS_Store

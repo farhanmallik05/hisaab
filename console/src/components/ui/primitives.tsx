@@ -9,7 +9,7 @@ const BADGE_STYLES: Record<BadgeVariant, string> = {
   obsidian: "border-slate-800 bg-[#171D29] text-slate-300",
   gold: "border-amber-500/35 bg-amber-500/10 text-[#EAB308]",
   emerald: "border-emerald-500/35 bg-emerald-500/10 text-[#10B981]",
-  crimson: "border-red-500/35 bg-red-500/10 text-[#EF4444]",
+  crimson: "border-red-500/35 bg-red-500/10 text-rose-300",
   neutral: "border-slate-700 bg-slate-900/70 text-slate-300",
 };
 

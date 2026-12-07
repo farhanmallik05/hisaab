@@ -260,6 +260,7 @@ def test_whatsapp_webhook_dedup_statuses_template_gating_and_live_mode(
     paid_msgs = [m for m in paid_blocked["messages"] if m["kind"] == "PAID"]
     assert paid_msgs[0]["delivery_status"] == "blocked_unapproved"
     assert paid_msgs[0]["state"] == "queued"
+    assert paid_msgs[0]["sms_fallback_text"] and rest_c1["case_id"] in paid_msgs[0]["sms_fallback_text"]
 
     # Re-approve template via API endpoint and test WHATSAPP_MODE=live Graph call (mocked httpx)
     assert client.post("/whatsapp/templates/PAID/status", json={"approval_status": "APPROVED"}, headers=auth).status_code == 200
@@ -308,4 +309,160 @@ def test_eval_endpoint_and_redteam_guard(isolated_env: TestClient):
 
     clean_r = client.post("/guard/redteam-test", json={"attack_id": "clean_template"}, headers=auth).json()
     assert clean_r["outcome"] == "DELIVERED" and clean_r["number_check_ok"] is True and clean_r["guard_allow"] is True
+
+
+def test_partial_advance_recovery_and_rollover(isolated_env: TestClient):
+    client = isolated_env
+    auth = {"Authorization": "Bearer test-secret-token"}
+    cache_dir = Path(os.environ["SIE_CACHE_DIR"])
+
+    # Issue a large ₹1,30,000 advance for F017 first so full lot deduction would go negative (HOLD_CARRY_FORWARD)
+    adv_text = "मुझे बीस हज़ार रुपये पेशगी चाहिए"
+    _seed_cache_entry(cache_dir, "emb", "bge-m3", json.dumps([[adv_text], True], ensure_ascii=False).encode(), [_fake_vec(adv_text)])
+    from engine.numerals_hi import normalize_text
+    _seed_cache_entry(
+        cache_dir,
+        "ner",
+        "gliner-multi",
+        json.dumps([normalize_text(adv_text), ["person", "wheat_variety", "quantity", "money"]], ensure_ascii=False).encode(),
+        [],
+    )
+    adv_case = client.post("/cases", data={"sender_phone": "9826012345", "text": adv_text}).json()
+    issued = client.post(
+        f"/cases/{adv_case['case_id']}/issue-advance",
+        json={"amount_inr": "130000.00", "decided_by": "munim-1", "note": "seed big advance"},
+        headers=auth,
+    ).json()
+    big_adv_id = issued["advance_id"]
+
+    # Submit C1 lot (~₹1,28,806.70 gross-charges before advances; A-0912=10455 + big_adv=130000 > payable) -> HELD carry-forward
+    c1_dir = Path("data/fixtures/c1")
+    held_c1 = client.post(
+        "/cases",
+        data={"sender_phone": "9826012345", "received_at": "2026-12-03"},
+        files={
+            "slip": ("slip.jpg", (c1_dir / "slip.jpg").read_bytes(), "image/jpeg"),
+            "voice": ("voice.ogg", (c1_dir / "voice.ogg").read_bytes(), "audio/ogg"),
+        },
+    ).json()
+    assert held_c1["status"] == "HELD"
+    assert held_c1["decision"]["message_kind"] == "HOLD_CARRY_FORWARD"
+
+    # Munim negotiates partial advance recovery capped at ₹25,000.00 -> transitions to PENDING_APPROVAL + rollover line
+    res = client.post(
+        f"/cases/{held_c1['case_id']}/resolve",
+        json={"decided_by": "munim-1", "note": "farmer agreed 25k partial deduction", "partial_recovery_inr": "25000.00"},
+        headers=auth,
+    )
+    assert res.status_code == 200, res.text
+    res_body = res.json()
+    assert res_body["status"] == "PENDING_APPROVAL"
+    assert Decimal(res_body["resolved_overrides"]["partial_recovery_inr"]) == Decimal("25000.00")
+    lines_by_id = {l["rule_id"]: l for l in res_body["settlement"]["lines"]}
+    assert any(k.startswith("ADV_ROLLOVER_") for k in lines_by_id)
+    assert Decimal(res_body["settlement"]["net_payable"]) > Decimal("0")
+
+    # Approve partial payout -> atomically leaves remaining balance open in SQLite advances table!
+    paid = client.post(f"/cases/{held_c1['case_id']}/approve", headers=auth)
+    assert paid.status_code == 200, paid.text
+    assert paid.json()["status"] == "PAID"
+
+    import api.main as api_mod
+    remaining = api_mod.get_store().list_open_advances("F017")
+    # ₹10,455 recovered from A-0912 + ₹14,545 recovered from big_adv_id => remaining principal = 130000 - 14545 = 115455.00
+    assert len(remaining) == 1
+    assert remaining[0].advance_id == big_adv_id
+    assert remaining[0].principal_inr == Decimal("115455.00")
+
+
+def test_rules_presets_and_body_hash_and_sie_degraded(isolated_env: TestClient, monkeypatch: pytest.MonkeyPatch):
+    client = isolated_env
+
+    # 1. Multi-crop APMC presets endpoint
+    presets_resp = client.get("/rules/presets")
+    assert presets_resp.status_code == 200
+    pdata = presets_resp.json()
+    ids = {p["preset_id"] for p in pdata["presets"]}
+    assert {"wheat_dfpd", "paddy_kharif", "chana_rabi", "soybean_malwa"}.issubset(ids)
+
+    # 2. Full-payload integrity HMAC (X-Hisaab-Body-Hash) rejects tampered upload hash and accepts valid digest
+    monkeypatch.setenv("INTAKE_HMAC_SECRET", "intake-hmac-sec")
+    c1_dir = Path("data/fixtures/c1")
+    slip_bytes = (c1_dir / "slip.jpg").read_bytes()
+    voice_bytes = (c1_dir / "voice.ogg").read_bytes()
+    slip_sha = hashlib.sha256(slip_bytes).hexdigest()
+    voice_sha = hashlib.sha256(voice_bytes).hexdigest()
+    raw_payload = b"9826012345|"
+    body_hash = hashlib.sha256(raw_payload + f"|{slip_sha}|{voice_sha}".encode("utf-8")).hexdigest()
+    sig = "sha256=" + hmac.new(b"intake-hmac-sec", raw_payload + f"|{body_hash}".encode("utf-8"), hashlib.sha256).hexdigest()
+
+    bad = client.post(
+        "/cases",
+        data={"sender_phone": "9826012345", "received_at": "2026-12-03"},
+        files={"slip": ("slip.jpg", slip_bytes, "image/jpeg"), "voice": ("voice.ogg", voice_bytes, "audio/ogg")},
+        headers={"X-Hisaab-Body-Hash": "0" * 64, "X-Hub-Signature-256": sig},
+    )
+    assert bad.status_code == 401
+
+    ok = client.post(
+        "/cases",
+        data={"sender_phone": "9826012345", "received_at": "2026-12-03"},
+        files={"slip": ("slip.jpg", slip_bytes, "image/jpeg"), "voice": ("voice.ogg", voice_bytes, "audio/ogg")},
+        headers={"X-Hisaab-Body-Hash": body_hash, "X-Hub-Signature-256": sig},
+    )
+    assert ok.status_code == 200
+    assert ok.json()["status"] == "PENDING_APPROVAL"
+    monkeypatch.delenv("INTAKE_HMAC_SECRET", raising=False)
+
+    # 3. Uncached / timed-out SIE call degrades cleanly to NEEDS_INFO (CHK_SIE_DEGRADED) instead of HTTP 500
+    degraded = client.post(
+        "/cases",
+        data={"sender_phone": "9826012345", "text": "completely uncached farmer note xyz987"},
+    )
+    assert degraded.status_code == 200
+    dbody = degraded.json()
+    assert dbody["status"] == "NEEDS_INFO"
+    assert any(c["id"] == "CHK_SIE_DEGRADED" and not c["ok"] for c in dbody["checks"])
+
+
+def test_create_store_routes_postgres_and_sqlite(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    import sys
+    from engine.store import SQLiteStore, create_store
+    from engine.store_pg import PostgresStore
+
+    sq = create_store(db_path=str(tmp_path / "local.db"), database_url="")
+    assert isinstance(sq, SQLiteStore)
+
+    class _FakeCursor:
+        def execute(self, *_args, **_kwargs):
+            return self
+        def fetchone(self):
+            return None
+        def fetchall(self):
+            return []
+        def __enter__(self):
+            return self
+        def __exit__(self, *_a):
+            return False
+
+    class _FakeConn:
+        def cursor(self, **_kwargs):
+            return _FakeCursor()
+        def transaction(self):
+            return self
+        def commit(self):
+            return None
+        def rollback(self):
+            return None
+        def __enter__(self):
+            return self
+        def __exit__(self, *_a):
+            return False
+
+    fake_psycopg = SimpleNamespace(connect=lambda *_a, **_kw: _FakeConn())
+    monkeypatch.setitem(sys.modules, "psycopg", fake_psycopg)
+    monkeypatch.setitem(sys.modules, "psycopg.rows", SimpleNamespace(dict_row=object()))
+    pg = create_store(database_url="postgresql://user:pass@localhost:5432/hisaab")
+    assert isinstance(pg, PostgresStore)
+
 

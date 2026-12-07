@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { OperatorAuthBanner } from "@/components/workbench/OperatorAuthBanner";
 import {
   CaseOutput,
   STATUS_COLORS,
@@ -133,8 +134,13 @@ export default function QueuePage() {
     }
   };
 
+  const handleAuthChange = useCallback(() => {
+    void load();
+  }, [load]);
+
   return (
     <div className="space-y-6">
+      <OperatorAuthBanner onAuthChange={handleAuthChange} />
       <section aria-label="Demo fixture triggers" className="rounded-xl border border-[var(--border)] bg-white p-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>

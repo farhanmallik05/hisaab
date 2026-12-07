@@ -14,9 +14,9 @@ Hisaab is a WhatsApp-native multimodal intake, verification, and dispute-resolut
 - **Zero LLM Math:** All currency, weight, moisture cut (DFPD RMS 2025-26: <=12% accepted, 12–14% full-value cut, >14% `Q_MOISTURE_REJECT`), fee, and simple-interest advance calculations run in deterministic `decimal.Decimal` (`ROUND_HALF_UP`) in [engine/rules.py](engine/rules.py).
 - **Zero LLM Rewriting on Money Messages:** `SETTLEMENT`, `EXPLAIN`, and `PAID` messages render strictly from bilingual templates ([config/messages_hi.yaml](config/messages_hi.yaml), [config/messages_en.yaml](config/messages_en.yaml)), verified by signed + Hindi-word `number_check` ([engine/messages.py](engine/messages.py)) and `Qwen/Qwen3Guard-Gen-4B` ([engine/guard.py](engine/guard.py)).
 - **7 SIE Specialist Models ([engine/sie.py](engine/sie.py)):** `openai/whisper-large-v3-turbo`, `zai-org/GLM-OCR`, `docling`, `urchade/gliner_multi-v2.1`, `BAAI/bge-m3`, `tencent/R3-rerank-0.6b` *(used on SIE Serverless where `bge-reranker-v2-m3` is unavailable)*, and `Qwen/Qwen3Guard-Gen-4B`, wrapped with lazy initialization, SHA-256 atomic disk caching, and retry handling.
-- **Acyclic Graph (`pre_check -> compute -> post_decide`):** Runs parallel perception in `ThreadPoolExecutor`, routes unclear/ambiguous cases to `ASK`, holds broken rules (`>14.0%` moisture or negative net carry-forward) as `HELD`, handles multi-lot `EXPLAIN` recomputation + `ADVANCE_STATUS` (with `"Issue Advance"` via `POST /cases/{id}/issue-advance`), resolves `NEEDS_INFO` via `/reply` or immutable `resolved_overrides` (`/resolve`), atomically recovers SQLite advances on `PENDING_APPROVAL -> PAID`, and exports Tally/Marg CSVs via `/cases/{id}/export.csv`.
-- **WhatsApp Cloud Webhook & Outbox Guard:** Supports live Meta Cloud webhook verification/ingestion (`GET/POST /webhooks/whatsapp`) + `WHATSAPP_APP_SECRET` HMAC validation alongside an in-console simulated webhook drawer (`/whatsapp/simulate`, `/whatsapp/templates`) that queues outbox messages cleanly when templates aren't approved yet.
-- **Security & BFF Auth:** Next.js App Router proxies all munim requests through `/api/hisaab/[...path]` server-side with route allowlisting (no Bearer token in browser JS); `POST /cases` enforces 10 MB upload limits, rate limiting, and optional `INTAKE_HMAC_SECRET` webhook signatures.
+- **Acyclic Graph (`pre_check -> compute -> post_decide`):** Runs parallel perception in `ThreadPoolExecutor`, routes unclear/ambiguous cases to `ASK`, holds broken rules (`>14.0%` moisture or negative net carry-forward) as `HELD`, handles multi-lot `EXPLAIN` recomputation + `ADVANCE_STATUS` (with `"Issue Advance"` via `POST /cases/{id}/issue-advance` and **partial advance recovery / rollover** via `partial_recovery_inr`), supports multi-crop APMC rule schedules (`config/apmc_presets.yaml`, `GET /rules/presets`), resolves `NEEDS_INFO` via `/reply` or immutable `resolved_overrides` (`/resolve`), atomically recovers advances in SQLite or persistent PostgreSQL (`DATABASE_URL` via `engine/store_pg.py`) on `PENDING_APPROVAL -> PAID`, degrades cleanly to `NEEDS_INFO` on uncached/timed-out SIE calls, and exports Tally/Marg CSVs via `/cases/{id}/export.csv`.
+- **WhatsApp Cloud Webhook, SMS Fallback & Outbox Guard:** Supports live Meta Cloud webhook verification/ingestion (`GET/POST /webhooks/whatsapp`) + `WHATSAPP_APP_SECRET` HMAC validation alongside an in-console simulated webhook drawer (`/whatsapp/simulate`, `/whatsapp/templates`), generating ready-to-send `sms_fallback_text` copy/SMS actions whenever an outbound template is blocked outside the 24h window.
+- **Security & BFF Auth:** Next.js App Router proxies all munim requests through `/api/hisaab/[...path]` server-side with route allowlisting and optional signed HMAC operator session gating (`MUNIM_CONSOLE_PASSWORD` or `DEMO_MODE=0`, keeping `DEMO_MODE=1` seamless for evaluation); `POST /cases` enforces 10 MB upload limits, rate limiting, and `INTAKE_HMAC_SECRET` / `X-Hisaab-Body-Hash` full-payload SHA-256 verification.
 
 ## Closest Existing Products
 
@@ -54,7 +54,7 @@ Triggerable directly from the Next.js Queue bar (**Run Demo Fixture (C1–C5)**)
 
 ## Quickstart
 
-### 1. Run Offline Test Suite (Works on Fresh Clone, No API Key Required — `29 passed`)
+### 1. Run Offline Backend & Browser E2E Suites (No API Key Required — `33 Python tests + Playwright E2E + Axe`)
 
 ```bash
 # Linux / macOS / Git Bash
@@ -79,17 +79,21 @@ cp .env.example .env
 # Terminal 1: FastAPI backend (http://localhost:8000)
 uvicorn api.main:app --host 127.0.0.1 --port 8000
 
-# Terminal 2: Next.js app (http://localhost:3000/ landing & sandbox, http://localhost:3000/console munim queue)
+# Terminal 2: Next.js app (http://localhost:3000/ interactive onboarding + landing, http://localhost:3000/console munim queue)
 cd console && npm install && npm run dev
+
+# Browser E2E + WCAG accessibility suite (with uvicorn + next running)
+cd console && npm run test:e2e
 ```
 
-### 3. Live SIE Smoke, Warming & Evaluation Commands
+### 3. Live SIE, Field Pilot Collection & Evaluation Commands
 
 ```bash
 python -m engine.sie --smoke
 python -m engine.sie --warm --force
 python -m eval.fit_thresholds
 python -m eval.voice_bench
+python -m eval.collect_pilot evaluate   # Evaluate real field recordings in data/voice_real/ (see docs/FIELD_PILOT_PROTOCOL.md)
 python -m eval.run_eval --split test --live-guard
 python -m eval.baseline_llm
 python -m eval.report

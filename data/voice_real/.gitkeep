@@ -1,0 +1,2 @@
+# Keep directory tracked for real shadow-pilot field audio & slip captures.
+# Add real .ogg/.wav/.mp3/.jpg files + metadata.jsonl using `python -m eval.collect_pilot`.

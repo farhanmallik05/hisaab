@@ -77,6 +77,14 @@ def load_rules(path: Path = Path("config/rules.yaml")) -> RulesConfig:
     )
 
 
+def load_apmc_presets(path: Path = Path("config/apmc_presets.yaml")) -> list[dict[str, Any]]:
+    if not path.exists():
+        return []
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    presets = raw.get("presets") or {}
+    return [dict(v) for v in presets.values()]
+
+
 def load_open_advances(farmer_id: str, path: Path = Path("data/ledger/advances.csv")) -> list[AdvanceRow]:
     if not path.exists():
         return []
@@ -106,8 +114,9 @@ def compute_settlement(
     settle_date: date,
     open_advances: list[AdvanceRow],
     rules: RulesConfig | None = None,
+    max_advance_recovery_inr: Decimal | None = None,
 ) -> Settlement:
-    """Deterministic Decimal settlement calculation matching Section 8.2."""
+    """Deterministic Decimal settlement calculation matching Section 8.2 (with optional partial advance cap)."""
     cfg = rules or load_rules()
     if moisture_pct > cfg.moisture_cut_max_pct:
         raise ValueError(f"Moisture {moisture_pct}% exceeds rejection threshold {cfg.moisture_cut_max_pct}%")
@@ -166,35 +175,68 @@ def compute_settlement(
 
     principal_total = Decimal("0.00")
     interest_total = Decimal("0.00")
-    for adv in open_advances:
-        days = max(0, (settle_date - adv.date).days)
-        principal = r2(adv.principal_inr)
-        interest = r2(
-            principal * cfg.interest_pct_per_month / Decimal("100") * Decimal(days) / Decimal("30")
-        )
-        principal_total += principal
-        interest_total += interest
+    remaining_cap = r2(to_decimal(max_advance_recovery_inr)) if max_advance_recovery_inr is not None else None
+    if remaining_cap is not None and remaining_cap < Decimal("0.00"):
+        raise ValueError("max_advance_recovery_inr must be non-negative")
 
-        lines.append(
-            RuleLine(
-                rule_id=f"ADV_PRINCIPAL_{adv.advance_id}",
-                label_en=f"Advance recovery ({adv.advance_id})",
-                label_hi=f"पेशगी वसूली ({adv.advance_id})",
-                basis=f"Dated {adv.date.isoformat()}",
-                amount=principal,
-                sign="-",
-            )
+    for adv in sorted(open_advances, key=lambda a: (a.date, a.advance_id)):
+        days = max(0, (settle_date - adv.date).days)
+        orig_principal = r2(adv.principal_inr)
+        orig_interest = r2(
+            orig_principal * cfg.interest_pct_per_month / Decimal("100") * Decimal(days) / Decimal("30")
         )
-        lines.append(
-            RuleLine(
-                rule_id=f"ADV_INTEREST_{adv.advance_id}",
-                label_en=f"Advance interest ({adv.advance_id}, {days}d)",
-                label_hi=f"पेशगी ब्याज ({adv.advance_id}, {days} दिन)",
-                basis=f"₹{fmt_inr(principal)} × {cfg.interest_pct_per_month}%/mo × {days}/30",
-                amount=interest,
-                sign="-",
+
+        if remaining_cap is None:
+            rec_interest = orig_interest
+            rec_principal = orig_principal
+            rollover_principal = Decimal("0.00")
+        else:
+            rec_interest = min(orig_interest, remaining_cap)
+            remaining_cap = r2(remaining_cap - rec_interest)
+            rec_principal = min(orig_principal, remaining_cap)
+            remaining_cap = r2(remaining_cap - rec_principal)
+            rollover_principal = r2(orig_principal - rec_principal)
+
+        principal_total += rec_principal
+        interest_total += rec_interest
+
+        if rec_principal > Decimal("0.00") or remaining_cap is None:
+            lines.append(
+                RuleLine(
+                    rule_id=f"ADV_PRINCIPAL_{adv.advance_id}",
+                    label_en=f"Advance recovery ({adv.advance_id})",
+                    label_hi=f"पेशगी वसूली ({adv.advance_id})",
+                    basis=(
+                        f"Dated {adv.date.isoformat()} · Partial recovery of ₹{fmt_inr(orig_principal)}"
+                        if remaining_cap is not None and rec_principal < orig_principal
+                        else f"Dated {adv.date.isoformat()}"
+                    ),
+                    amount=rec_principal,
+                    sign="-",
+                )
             )
-        )
+        if rec_interest > Decimal("0.00") or remaining_cap is None:
+            lines.append(
+                RuleLine(
+                    rule_id=f"ADV_INTEREST_{adv.advance_id}",
+                    label_en=f"Advance interest ({adv.advance_id}, {days}d)",
+                    label_hi=f"पेशगी ब्याज ({adv.advance_id}, {days} दिन)",
+                    basis=f"₹{fmt_inr(orig_principal)} × {cfg.interest_pct_per_month}%/mo × {days}/30",
+                    amount=rec_interest,
+                    sign="-",
+                )
+            )
+        if rollover_principal > Decimal("0.00"):
+            lines.append(
+                RuleLine(
+                    rule_id=f"ADV_ROLLOVER_{adv.advance_id}",
+                    label_en=f"Advance rollover balance ({adv.advance_id})",
+                    label_hi=f"शेष पेशगी आगे ले जाई गई ({adv.advance_id})",
+                    basis=f"Remaining of ₹{fmt_inr(orig_principal)} kept open",
+                    amount=rollover_principal,
+                    sign="info",
+                )
+            )
 
     net_payable = r2(adjusted - seller_fee_total - principal_total - interest_total)
 

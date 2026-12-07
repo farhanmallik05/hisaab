@@ -26,6 +26,9 @@ dependencies = [
 dev = [
     "pytest>=8.3.0",
 ]
+postgres = [
+    "psycopg[binary]>=3.2.0",
+]
 
 [build-system]
 requires = ["setuptools>=75.0"]

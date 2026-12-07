@@ -81,3 +81,31 @@ def test_missing_fields_fails_validation():
     assert not checks["CHK_SLIP_FIELDS"].ok
     assert not checks["CHK_SLIP_ARITHMETIC"].ok
     assert not checks["CHK_MOISTURE_RANGE"].ok
+
+
+def test_multivendor_indian_weighbridge_formats():
+    md = """
+    SHREE GANESH DHARAM KANTA / धरम कोटा परवी
+    Kanta Slip: KA-88102
+    RST Date: 03-12-2026
+    Truck No: MP-09-HH-9021
+    Item: SHARBATI GEHUN FAQ
+    Laden Wt: 8,250 kg
+    Empty Wt: 4,050 kg
+    Net Weight: 4,200 kg
+    Moist %: 12.2 %
+    """
+    slip = parse_slip_markdown(md)
+    assert slip.slip_no == "KA-88102"
+    assert slip.date == date(2026, 12, 3)
+    assert slip.vehicle_no == "MP-09-HH-9021"
+    assert slip.commodity_text == "SHARBATI GEHUN FAQ"
+    assert slip.gross_kg == 8250
+    assert slip.tare_kg == 4050
+    assert slip.net_kg == 4200
+    assert slip.moisture_pct == Decimal("12.2")
+    checks = {c.id: c for c in validate_slip(slip)}
+    assert checks["CHK_SLIP_FIELDS"].ok
+    assert checks["CHK_SLIP_ARITHMETIC"].ok
+    assert checks["CHK_MOISTURE_RANGE"].ok
+

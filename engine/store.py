@@ -589,25 +589,50 @@ class SQLiteStore:
 
                 case = CaseOutput.model_validate_json(row["output_json"])
 
-                # Atomically recover any open advances settled by this case (prevents double-recovery)
+                # Atomically recover full or partial open advances settled by this case (prevents double-recovery)
                 recovered_adv_ids: list[str] = []
+                rollover_updates: dict[str, str] = {}
                 if case.settlement is not None:
-                    adv_ids = [
-                        line.rule_id.replace("ADV_PRINCIPAL_", "")
+                    adv_lines = [
+                        (line.rule_id.replace("ADV_PRINCIPAL_", ""), r2(line.amount))
                         for line in case.settlement.lines
-                        if line.rule_id.startswith("ADV_PRINCIPAL_")
+                        if line.rule_id.startswith("ADV_PRINCIPAL_") and line.amount > Decimal("0.00")
                     ]
-                    for adv_id in adv_ids:
-                        adv_cur = conn.execute(
-                            "UPDATE advances SET status='recovered', recovered_case_id=?, recovered_at=? WHERE advance_id=? AND status='open'",
-                            (case_id, now_iso, adv_id),
-                        )
-                        if adv_cur.rowcount != 1:
+                    for adv_id, rec_amt in adv_lines:
+                        adv_row = conn.execute(
+                            "SELECT principal_inr, note FROM advances WHERE advance_id=? AND status='open'",
+                            (adv_id,),
+                        ).fetchone()
+                        if adv_row is None:
                             conn.execute("ROLLBACK")
                             raise ConflictError(
                                 f"Advance {adv_id} is no longer open (already recovered); re-resolve {case_id} before paying"
                             )
-                        recovered_adv_ids.append(adv_id)
+                        orig_principal = r2(to_decimal(adv_row["principal_inr"]))
+                        if rec_amt < orig_principal:
+                            rem_principal = r2(orig_principal - rec_amt)
+                            new_note = (adv_row["note"] or "").strip()
+                            suffix = f"Partial ₹{rec_amt} recovered on {case_id}"
+                            merged_note = f"{new_note} | {suffix}" if new_note else suffix
+                            adv_cur = conn.execute(
+                                "UPDATE advances SET principal_inr=?, note=? WHERE advance_id=? AND status='open'",
+                                (str(rem_principal), merged_note, adv_id),
+                            )
+                            if adv_cur.rowcount != 1:
+                                conn.execute("ROLLBACK")
+                                raise ConflictError(f"Advance {adv_id} concurrent modification")
+                            rollover_updates[adv_id] = str(rem_principal)
+                        else:
+                            adv_cur = conn.execute(
+                                "UPDATE advances SET status='recovered', recovered_case_id=?, recovered_at=? WHERE advance_id=? AND status='open'",
+                                (case_id, now_iso, adv_id),
+                            )
+                            if adv_cur.rowcount != 1:
+                                conn.execute("ROLLBACK")
+                                raise ConflictError(
+                                    f"Advance {adv_id} is no longer open (already recovered); re-resolve {case_id} before paying"
+                                )
+                            recovered_adv_ids.append(adv_id)
 
                 tx_id = pay_fn(case)
                 approval_id = f"APR-{case_id}"
@@ -649,7 +674,15 @@ class SQLiteStore:
                         now_iso,
                         "approval",
                         "APPROVED",
-                        json.dumps({"decided_by": decided_by, "tx_id": tx_id, "note": note, "recovered_advances": recovered_adv_ids}),
+                        json.dumps(
+                            {
+                                "decided_by": decided_by,
+                                "tx_id": tx_id,
+                                "note": note,
+                                "recovered_advances": recovered_adv_ids,
+                                "rollover_balances": rollover_updates,
+                            }
+                        ),
                     ),
                 )
                 conn.execute("COMMIT")
@@ -863,3 +896,20 @@ class SQLiteStore:
             except Exception:
                 conn.execute("ROLLBACK")
                 raise
+
+
+def create_store(
+    *,
+    db_path: Path | str = "data/hisaab.db",
+    database_url: str | None = None,
+    advances_csv: Path = Path("data/ledger/advances.csv"),
+) -> Store:
+    """Create persistent PostgresStore when DATABASE_URL is configured, else SQLiteStore."""
+    import os
+
+    url = (database_url if database_url is not None else os.getenv("DATABASE_URL", "")).strip()
+    if url.startswith(("postgres://", "postgresql://")):
+        from engine.store_pg import PostgresStore
+
+        return PostgresStore(dsn=url, advances_csv=advances_csv)
+    return SQLiteStore(db_path=db_path, advances_csv=advances_csv)
