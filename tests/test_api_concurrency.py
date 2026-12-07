@@ -74,6 +74,15 @@ def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("MUNIM_API_TOKEN", "test-secret-token")
     monkeypatch.setenv("DEMO_MODE", "1")
     monkeypatch.setenv("SETTLE_DATE", "2026-12-03")
+    for k in (
+        "GEMINI_API_KEY",
+        "GROQ_API_KEY",
+        "SARVAM_API_KEY",
+        "BACKUP_OPENAI_KEY",
+        "BACKUP_OPENAI_URL",
+        "BACKUP_PROVIDER",
+    ):
+        monkeypatch.delenv(k, raising=False)
     reset_payments()
 
     # 1. Seed Docling rate PDF markdown

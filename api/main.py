@@ -39,6 +39,7 @@ def _load_dotenv_if_not_testing() -> None:
 
 _load_dotenv_if_not_testing()
 
+from engine.backup_genai import active_backup_label
 from engine.decide import build_advance_issued_message, build_paid_message, effective_slip, get_settle_date
 from engine.graph import process_case, reply_to_case, resolve_case
 from engine.guard import check_guard
@@ -291,6 +292,7 @@ def health(deep: bool = False) -> dict[str, Any]:
         "status": "ok",
         "rules_version": rules.version,
         "cache_only": os.getenv("SIE_CACHE_ONLY", "0") == "1",
+        "backup_provider": active_backup_label(),
     }
     if deep:
         db_ok = get_store().ping()

@@ -13,6 +13,7 @@ from typing import Any, Literal
 import numpy as np
 import yaml
 
+from engine.backup_genai import backup_configured, backup_score_candidates
 from engine.schemas import Candidate, Match
 from engine.sie import embed, rerank
 
@@ -133,28 +134,44 @@ def _score_query(
 
     doc_ids = list(docs.keys())
     doc_texts = [docs[k] for k in doc_ids]
-    norm_doc_vecs = _cached_normalized_doc_vecs(doc_texts)
-    query_vec = embed([query.strip()], is_query=True)
-    sims = _cosine_1_to_n(query_vec, norm_doc_vecs)
+    try:
+        norm_doc_vecs = _cached_normalized_doc_vecs(doc_texts)
+        query_vec = embed([query.strip()], is_query=True)
+        sims = _cosine_1_to_n(query_vec, norm_doc_vecs)
 
-    top_idx = np.argsort(-sims)[:5]
-    top5: list[Candidate] = [
-        Candidate(id=doc_ids[i], label=labels[doc_ids[i]], dense=round(float(sims[i]), 4))
-        for i in top_idx
-    ]
+        top_idx = np.argsort(-sims)[:5]
+        top5: list[Candidate] = [
+            Candidate(id=doc_ids[i], label=labels[doc_ids[i]], dense=round(float(sims[i]), 4))
+            for i in top_idx
+        ]
 
-    if active_mode == "dense":
-        method: Literal["dense", "dense+rerank"] = "dense"
-        scored = top5
-        scores = [c.dense for c in scored]
-    else:
+        if active_mode == "dense":
+            method: Literal["dense", "dense+rerank"] = "dense"
+            scored = top5
+            scores = [c.dense for c in scored]
+        else:
+            method = "dense+rerank"
+            rerank_in = {c.id: docs[c.id] for c in top5}
+            rr_out = rerank(query.strip(), rerank_in)
+            rr_map = {str(e["item_id"]): float(e["score"]) for e in rr_out}
+            for c in top5:
+                c.rerank = round(rr_map.get(c.id, 0.0), 4)
+            scored = sorted(top5, key=lambda c: c.rerank if c.rerank is not None else -999.0, reverse=True)
+            scores = [c.rerank if c.rerank is not None else 0.0 for c in scored]
+    except Exception:
+        if not backup_configured():
+            raise
+        b_out = backup_score_candidates(query.strip(), docs, kind)
         method = "dense+rerank"
-        rerank_in = {c.id: docs[c.id] for c in top5}
-        rr_out = rerank(query.strip(), rerank_in)
-        rr_map = {str(e["item_id"]): float(e["score"]) for e in rr_out}
-        for c in top5:
-            c.rerank = round(rr_map.get(c.id, 0.0), 4)
-        scored = sorted(top5, key=lambda c: c.rerank if c.rerank is not None else -999.0, reverse=True)
+        scored = [
+            Candidate(
+                id=str(e["item_id"]),
+                label=labels[str(e["item_id"])],
+                dense=round(float(e["score"]), 4),
+                rerank=round(float(e["score"]), 4),
+            )
+            for e in b_out
+        ]
         scores = [c.rerank if c.rerank is not None else 0.0 for c in scored]
 
     top_score = scores[0]

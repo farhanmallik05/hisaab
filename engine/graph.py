@@ -7,6 +7,7 @@ from typing import Any, TypedDict
 
 from langgraph.graph import END, StateGraph
 
+from engine.backup_genai import drain_provider_trace
 from engine.decide import (
     build_farmer_name,
     build_variety_names,
@@ -78,16 +79,19 @@ def _perceive_node(state: GraphState) -> GraphState:
     text = state.get("text")
     rules = state["rules"]
 
-    def _run_voice() -> VoiceFacts:
-        return extract_voice_facts(audio_bytes=voice_bytes, audio_fmt=voice_ext, text=text)
+    def _run_voice() -> tuple[VoiceFacts, dict[str, str]]:
+        drain_provider_trace()
+        vf = extract_voice_facts(audio_bytes=voice_bytes, audio_fmt=voice_ext, text=text)
+        return vf, drain_provider_trace()
 
-    def _run_slip() -> tuple[SlipFields | None, list[Check]]:
+    def _run_slip() -> tuple[SlipFields | None, list[Check], dict[str, str]]:
+        drain_provider_trace()
         if not slip_bytes:
-            return None, []
+            return None, [], {}
         md = ocr_image(slip_bytes, fmt=slip_ext)
         parsed = parse_slip_markdown(md)
         chks = validate_slip(parsed, arithmetic_tol_kg=rules.slip_arithmetic_kg)
-        return parsed, chks
+        return parsed, chks, drain_provider_trace()
 
     def _run_rates() -> RateSheet | None:
         return load_rate_sheet()
@@ -97,10 +101,11 @@ def _perceive_node(state: GraphState) -> GraphState:
         f_slip = pool.submit(_run_slip)
         f_rates = pool.submit(_run_rates)
 
-        voice = f_voice.result()
-        slip, checks = f_slip.result()
+        voice, v_prov = f_voice.result()
+        slip, checks, s_prov = f_slip.result()
         rate_sheet = f_rates.result()
 
+    providers = {**v_prov, **s_prov}
     events = list(state.get("events", []))
     events.append(
         (
@@ -111,6 +116,7 @@ def _perceive_node(state: GraphState) -> GraphState:
                 "lang": voice.detected_lang,
                 "has_slip": slip is not None,
                 "checks_ok": all(c.ok for c in checks) if checks else False,
+                "providers": providers,
             },
         )
     )
@@ -124,10 +130,12 @@ def _perceive_node(state: GraphState) -> GraphState:
 
 
 def _match_node(state: GraphState) -> GraphState:
+    drain_provider_trace()
     voice = state["voice"]
     eff_slip = effective_slip(state.get("slip"), state.get("resolved_overrides"))
     farmer = match_farmer(state["sender_phone"], voice.farmer_mention)
     variety = match_variety(eff_slip.commodity_text if eff_slip else None, voice.variety_mention)
+    m_providers = drain_provider_trace()
 
     events = list(state.get("events", []))
     events.append(
@@ -139,6 +147,7 @@ def _match_node(state: GraphState) -> GraphState:
                 "farmer_id": farmer.chosen_id,
                 "variety_outcome": variety.outcome,
                 "variety_id": variety.chosen_id,
+                "providers": m_providers,
             },
         )
     )
@@ -391,6 +400,7 @@ def _compose_node(state: GraphState) -> GraphState:
                 "kinds": [m.kind for m in messages],
                 "states": [m.state for m in messages],
                 "final_status": status.value,
+                "providers": drain_provider_trace(),
             },
         )
     )

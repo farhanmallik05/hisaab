@@ -15,6 +15,15 @@ import numpy as np
 from sie_sdk import SIEClient
 from sie_sdk.types import Item
 
+from engine.backup_genai import (
+    backup_allowed_on_cache_miss,
+    backup_configured,
+    backup_guard,
+    backup_ocr_slip,
+    backup_transcribe,
+    record_provider,
+)
+
 def _cache_dir() -> Path:
     return Path(os.getenv("SIE_CACHE_DIR", ".cache/sie"))
 
@@ -99,30 +108,48 @@ def _run(
     fingerprint: bytes,
     call: Callable[[], Any],
     to_plain: Callable[[Any], Any],
+    *,
+    backup_call: Callable[[], Any] | None = None,
 ) -> Any:
     key = cache_key(tag, model, fingerprint)
     path = _cache_dir() / f"{key}.json"
     if path.exists():
+        record_provider(tag, "sie_cache")
         _log_metric({"tag": tag, "model": model, "ms": 0, "credits": 0, "cached": True})
         return json.loads(path.read_text(encoding="utf-8"))
     if os.getenv("SIE_CACHE_ONLY") == "1":
+        if backup_call is not None and backup_allowed_on_cache_miss():
+            t0 = time.perf_counter()
+            plain = backup_call()
+            elapsed_ms = int((time.perf_counter() - t0) * 1000)
+            _log_metric({"tag": tag, "model": "backup", "ms": elapsed_ms, "credits": 0, "cached": False, "backup": True})
+            return plain
         raise RuntimeError(f"Cache miss in SIE_CACHE_ONLY=1 mode: {tag}/{model} (key={key})")
 
     t0 = time.perf_counter()
     raw: Any = None
-    for attempt in range(4):
-        try:
-            raw = call()
-            break
-        except Exception as exc:
-            retryable, retry_after = _is_retryable(exc)
-            if not retryable or attempt == 3:
-                raise
-            time.sleep(min(retry_after if retry_after is not None else 3 * (attempt + 1), 30.0))
+    try:
+        for attempt in range(4):
+            try:
+                raw = call()
+                break
+            except Exception as exc:
+                retryable, retry_after = _is_retryable(exc)
+                if not retryable or attempt == 3:
+                    raise
+                time.sleep(min(retry_after if retry_after is not None else 3 * (attempt + 1), 30.0))
+    except Exception:
+        if backup_call is not None and backup_configured():
+            plain = backup_call()
+            elapsed_ms = int((time.perf_counter() - t0) * 1000)
+            _log_metric({"tag": tag, "model": "backup", "ms": elapsed_ms, "credits": 0, "cached": False, "backup": True})
+            return plain
+        raise
 
     elapsed_ms = int((time.perf_counter() - t0) * 1000)
     first = raw[0] if isinstance(raw, list) and raw else raw
     credits = (first.get("request") or {}).get("credits_debited") if isinstance(first, dict) else None
+    record_provider(tag, "sie")
     _log_metric({"tag": tag, "model": model, "ms": elapsed_ms, "credits": credits, "cached": False})
 
     plain = to_plain(raw)
@@ -142,7 +169,14 @@ def transcribe(audio: bytes, fmt: str = "ogg") -> str:
             return d.get("text") or json.dumps(d, ensure_ascii=False)
         return str(d)
 
-    return _run("asr", "whisper-v3-turbo", fp, call, plain)
+    return _run(
+        "asr",
+        "whisper-v3-turbo",
+        fp,
+        call,
+        plain,
+        backup_call=lambda: backup_transcribe(audio, fmt=fmt),
+    )
 
 
 def ocr_image(img: bytes, fmt: str = "jpeg") -> str:
@@ -160,7 +194,14 @@ def ocr_image(img: bytes, fmt: str = "jpeg") -> str:
             return data
         return json.dumps(r, ensure_ascii=False)
 
-    return _run("ocr", "glm-ocr", fp, call, plain)
+    return _run(
+        "ocr",
+        "glm-ocr",
+        fp,
+        call,
+        plain,
+        backup_call=lambda: backup_ocr_slip(img, fmt=fmt),
+    )
 
 
 def pdf_to_markdown(pdf: bytes, scanned: bool = False) -> str:
@@ -210,6 +251,7 @@ def guard_text(text: str, context: str = "farmer mandi settlement message") -> d
         json.dumps(msgs, ensure_ascii=False).encode(),
         call,
         lambda r: r["choices"][0]["message"]["content"],
+        backup_call=lambda: backup_guard(text, context=context)["raw"],
     )
     m = _SAFETY_RE.search(out)
     verdict = m.group(1).title() if m else "Unparsed"

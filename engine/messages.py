@@ -28,15 +28,23 @@ def load_templates(lang: str) -> dict[str, str]:
     return _TEMPLATES_CACHE[key]
 
 
-def numbers_in(text: str) -> list[Decimal]:
+def numbers_in(text: str, *, include_word_numbers: bool = True) -> list[Decimal]:
     cleaned = text.translate(_DEV).replace(",", "")
     digit_nums = [Decimal(x) for x in _SIGNED_NUM.findall(cleaned)]
+    if not include_word_numbers:
+        return digit_nums
     word_nums = [val for val, _unit, _span in extract_numbers(text)]
     return digit_nums + word_nums
 
 
-def number_check(text: str, allowed: set[Decimal], required: set[Decimal]) -> bool:
-    got = numbers_in(text)
+def number_check(
+    text: str,
+    allowed: set[Decimal],
+    required: set[Decimal],
+    *,
+    include_word_numbers: bool = True,
+) -> bool:
+    got = numbers_in(text, include_word_numbers=include_word_numbers)
     got_norm = {g.normalize() for g in got}
     allowed_norm = {a.normalize() for a in allowed}
     required_norm = {r.normalize() for r in required}
@@ -94,17 +102,20 @@ def render_message(
 
     text = templates[kind].format(**params).strip()
 
+    use_words = lang != "en"
     if allowed_numbers is not None and required_numbers is not None:
         ctx_nums: set[Decimal] = set()
         for ctx_key in ("slip_no", "slip_date", "tx_id"):
             if ctx_key in params and params[ctx_key] is not None:
-                ctx_nums.update(numbers_in(str(params[ctx_key])))
-        num_ok = number_check(text, allowed_numbers | ctx_nums, required_numbers)
+                ctx_nums.update(numbers_in(str(params[ctx_key]), include_word_numbers=use_words))
+        num_ok = number_check(
+            text, allowed_numbers | ctx_nums, required_numbers, include_word_numbers=use_words
+        )
     else:
         # Verify template numbers didn't get corrupted relative to params
-        param_nums = set(numbers_in(" ".join(str(v) for v in params.values())))
-        tmpl_nums = set(numbers_in(templates[kind]))
-        num_ok = number_check(text, param_nums | tmpl_nums, set())
+        param_nums = set(numbers_in(" ".join(str(v) for v in params.values()), include_word_numbers=use_words))
+        tmpl_nums = set(numbers_in(templates[kind], include_word_numbers=use_words))
+        num_ok = number_check(text, param_nums | tmpl_nums, set(), include_word_numbers=use_words)
 
     guard_res: GuardResult | None = None
     if run_guard:

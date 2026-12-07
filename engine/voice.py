@@ -12,6 +12,7 @@ from typing import Any, Literal
 import numpy as np
 import yaml
 
+from engine.backup_genai import backup_classify_intent, backup_configured
 from engine.match import load_aliases, load_farmers
 from engine.numerals_hi import extract_numbers, normalize_text
 from engine.schemas import VoiceFacts
@@ -84,7 +85,7 @@ def _cosine_sim(a: np.ndarray, b: np.ndarray) -> np.ndarray:
 
 
 def classify_intent(text: str) -> tuple[str, float]:
-    """Classify input text into one of the 5 intents via bge-m3 prototype similarity."""
+    """Classify input text into one of the 5 intents via bge-m3 prototype similarity (with GenAI/lexicon backup)."""
     if not text.strip():
         return "submit_lot", 1.0
     intents = load_intents()
@@ -95,10 +96,15 @@ def classify_intent(text: str) -> tuple[str, float]:
             proto_labels.append(label)
             proto_texts.append(ex)
 
-    proto_norm = _cached_proto_vecs(proto_texts)
-    query_vec = embed([text], is_query=True)
-    q_norm = query_vec / (np.linalg.norm(query_vec, axis=-1, keepdims=True) + 1e-12)
-    sims = (q_norm @ proto_norm.T)[0]
+    try:
+        proto_norm = _cached_proto_vecs(proto_texts)
+        query_vec = embed([text], is_query=True)
+        q_norm = query_vec / (np.linalg.norm(query_vec, axis=-1, keepdims=True) + 1e-12)
+        sims = (q_norm @ proto_norm.T)[0]
+    except Exception:
+        if backup_configured():
+            return backup_classify_intent(text, intents)
+        raise
 
     best_by_intent: dict[str, float] = {}
     for idx, label in enumerate(proto_labels):
@@ -217,7 +223,12 @@ def extract_voice_facts(
             advance_claimed = Decimal(m_adv.group(1))
 
     if combined:
-        entities = ner(norm_text, labels=["person", "wheat_variety", "quantity", "money"])
+        try:
+            entities = ner(norm_text, labels=["person", "wheat_variety", "quantity", "money"])
+        except Exception:
+            if not backup_configured():
+                raise
+            entities = []
         for ent in entities:
             lbl = str(ent.get("label", "")).lower()
             txt = str(ent.get("text", "")).strip()
